@@ -3,7 +3,7 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Project Path="4. Initialization/4. Initialization.vcxproj" Id="258d53ec-5bda-4acd-b76f-d3517d19b5c5" />
   <Project Path="6. BOX/6. BOX.vcxproj" Id="737a7312-90f3-49e7-9dba-b1743d9c82b0" />
-  <Project Path="Initialization/Initialization.vcxproj" Id="258d53ec-5bda-4acd-b76f-d3517d19b5c5" />
   <Project Path="TEST/TEST.vcxproj" Id="da0f0471-9134-490b-a7d3-1686036c74c8" />
 </Solution>
