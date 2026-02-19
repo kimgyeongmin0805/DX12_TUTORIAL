@@ -1,7 +1,7 @@
 //***************************************************************************************
 // ShapesApp.cpp by Frank Luna (C) 2015 All Rights Reserved.
 //
-// Hold down '1' key to view scene in wireframe mode.
+// '1' 키를 누르고 있으면 와이어프레임 모드로 장면을 볼 수 있습니다.
 //***************************************************************************************
 
 #include "../../Common/d3dApp.h"
@@ -16,32 +16,31 @@ using namespace DirectX::PackedVector;
 
 const int gNumFrameResources = 3;
 
-// Lightweight structure stores parameters to draw a shape.  This will
-// vary from app-to-app.
+// 도형을 그리기 위한 매개변수를 저장하는 경량 구조체입니다. 앱마다 구성이
+// 달라질 수 있습니다.
 struct RenderItem
 {
 	RenderItem() = default;
 
-    // World matrix of the shape that describes the object's local space
-    // relative to the world space, which defines the position, orientation,
-    // and scale of the object in the world.
+    // 물체의 로컬 공간을 월드 공간을 기준으로 설명하는 월드 행렬입니다.
+    // 월드 내 물체의 위치, 방향, 크기를 정의합니다.
     XMFLOAT4X4 World = MathHelper::Identity4x4();
 
-	// Dirty flag indicating the object data has changed and we need to update the constant buffer.
-	// Because we have an object cbuffer for each FrameResource, we have to apply the
-	// update to each FrameResource.  Thus, when we modify obect data we should set 
-	// NumFramesDirty = gNumFrameResources so that each frame resource gets the update.
+	// 객체 데이터가 변경되어 상수 버퍼를 업데이트해야 함을 나타내는 Dirty 플래그입니다.
+	// 각 FrameResource마다 객체 상수 버퍼가 있으므로, 모든 FrameResource에
+	// 업데이트를 적용해야 합니다. 따라서 객체 데이터를 수정할 때
+	// NumFramesDirty = gNumFrameResources로 설정하여 각 프레임 리소스가 업데이트되도록 합니다.
 	int NumFramesDirty = gNumFrameResources;
 
-	// Index into GPU constant buffer corresponding to the ObjectCB for this render item.
+	// 이 렌더 아이템의 ObjectCB에 대응하는 GPU 상수 버퍼 인덱스입니다.
 	UINT ObjCBIndex = -1;
 
 	MeshGeometry* Geo = nullptr;
 
-    // Primitive topology.
+    // 기본 도형 위상구조(Primitive topology)입니다.
     D3D12_PRIMITIVE_TOPOLOGY PrimitiveType = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 
-    // DrawIndexedInstanced parameters.
+    // DrawIndexedInstanced 매개변수들입니다.
     UINT IndexCount = 0;
     UINT StartIndexLocation = 0;
     int BaseVertexLocation = 0;
@@ -98,10 +97,10 @@ private:
 
     std::vector<D3D12_INPUT_ELEMENT_DESC> mInputLayout;
 
-	// List of all the render items.
+	// 모든 렌더 아이템의 리스트입니다.
 	std::vector<std::unique_ptr<RenderItem>> mAllRitems;
 
-	// Render items divided by PSO.
+	// PSO별로 나뉜 렌더 아이템들입니다.
 	std::vector<RenderItem*> mOpaqueRitems;
 
     PassConstants mMainPassCB;
@@ -124,7 +123,7 @@ private:
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE prevInstance,
     PSTR cmdLine, int showCmd)
 {
-    // Enable run-time memory check for debug builds.
+    // 디버그 빌드 시 런타임 메모리 체크를 활성화합니다.
 #if defined(DEBUG) | defined(_DEBUG)
     _CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
 #endif
@@ -160,7 +159,7 @@ bool ShapesApp::Initialize()
     if(!D3DApp::Initialize())
         return false;
 
-    // Reset the command list to prep for initialization commands.
+    // 초기화 명령을 준비하기 위해 명령 리스트를 리셋합니다.
     ThrowIfFailed(mCommandList->Reset(mDirectCmdListAlloc.Get(), nullptr));
 
     BuildRootSignature();
@@ -172,12 +171,12 @@ bool ShapesApp::Initialize()
     BuildConstantBufferViews();
     BuildPSOs();
 
-    // Execute the initialization commands.
+    // 초기화 명령들을 실행합니다.
     ThrowIfFailed(mCommandList->Close());
     ID3D12CommandList* cmdsLists[] = { mCommandList.Get() };
     mCommandQueue->ExecuteCommandLists(_countof(cmdsLists), cmdsLists);
 
-    // Wait until initialization is complete.
+    // 초기화가 완료될 때까지 기다립니다.
     FlushCommandQueue();
 
     return true;
@@ -187,7 +186,7 @@ void ShapesApp::OnResize()
 {
     D3DApp::OnResize();
 
-    // The window resized, so update the aspect ratio and recompute the projection matrix.
+    // 창 크기가 변경되었으므로 종횡비를 업데이트하고 투영 행렬을 다시 계산합니다.
     XMMATRIX P = XMMatrixPerspectiveFovLH(0.25f*MathHelper::Pi, AspectRatio(), 1.0f, 1000.0f);
     XMStoreFloat4x4(&mProj, P);
 }
@@ -197,12 +196,12 @@ void ShapesApp::Update(const GameTimer& gt)
     OnKeyboardInput(gt);
 	UpdateCamera(gt);
 
-    // Cycle through the circular frame resource array.
+    // 순환 프레임 리소스 배열을 차례로 돕니다.
     mCurrFrameResourceIndex = (mCurrFrameResourceIndex + 1) % gNumFrameResources;
     mCurrFrameResource = mFrameResources[mCurrFrameResourceIndex].get();
 
-    // Has the GPU finished processing the commands of the current frame resource?
-    // If not, wait until the GPU has completed commands up to this fence point.
+    // GPU가 현재 프레임 리소스의 명령 처리를 마쳤습니까?
+    // 그렇지 않다면, GPU가 이 펜스 지점까지 명령을 완료할 때까지 기다립니다.
     if(mCurrFrameResource->Fence != 0 && mFence->GetCompletedValue() < mCurrFrameResource->Fence)
     {
         HANDLE eventHandle = CreateEventEx(nullptr, false, false, EVENT_ALL_ACCESS);
@@ -219,12 +218,12 @@ void ShapesApp::Draw(const GameTimer& gt)
 {
     auto cmdListAlloc = mCurrFrameResource->CmdListAlloc;
 
-    // Reuse the memory associated with command recording.
-    // We can only reset when the associated command lists have finished execution on the GPU.
+    // 명령 기록과 관련된 메모리를 재사용합니다.
+    // 관련된 명령 리스트가 GPU에서 실행을 마쳤을 때만 리셋할 수 있습니다.
     ThrowIfFailed(cmdListAlloc->Reset());
 
-    // A command list can be reset after it has been added to the command queue via ExecuteCommandList.
-    // Reusing the command list reuses memory.
+    // 명령 리스트는 ExecuteCommandList를 통해 명령 큐에 추가된 후에 리셋할 수 있습니다.
+    // 명령 리스트를 재사용하면 메모리가 재사용됩니다.
     if(mIsWireframe)
     {
         ThrowIfFailed(mCommandList->Reset(cmdListAlloc.Get(), mPSOs["opaque_wireframe"].Get()));
@@ -237,15 +236,15 @@ void ShapesApp::Draw(const GameTimer& gt)
     mCommandList->RSSetViewports(1, &mScreenViewport);
     mCommandList->RSSetScissorRects(1, &mScissorRect);
 
-    // Indicate a state transition on the resource usage.
+    // 리소스 사용에 대한 상태 전이(State Transition)를 나타냅니다.
 	mCommandList->ResourceBarrier(1, &CD3DX12_RESOURCE_BARRIER::Transition(CurrentBackBuffer(),
 		D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET));
 
-    // Clear the back buffer and depth buffer.
+    // 백 버퍼와 깊이 버퍼를 클리어합니다.
     mCommandList->ClearRenderTargetView(CurrentBackBufferView(), Colors::LightSteelBlue, 0, nullptr);
     mCommandList->ClearDepthStencilView(DepthStencilView(), D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
 
-    // Specify the buffers we are going to render to.
+    // 렌더링할 버퍼를 지정합니다.
     mCommandList->OMSetRenderTargets(1, &CurrentBackBufferView(), true, &DepthStencilView());
 
     ID3D12DescriptorHeap* descriptorHeaps[] = { mCbvHeap.Get() };
@@ -260,27 +259,27 @@ void ShapesApp::Draw(const GameTimer& gt)
 
     DrawRenderItems(mCommandList.Get(), mOpaqueRitems);
 
-    // Indicate a state transition on the resource usage.
+    // 리소스 사용에 대한 상태 전이(State Transition)를 나타냅니다.
 	mCommandList->ResourceBarrier(1, &CD3DX12_RESOURCE_BARRIER::Transition(CurrentBackBuffer(),
 		D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT));
 
-    // Done recording commands.
+    // 명령 기록을 마칩니다.
     ThrowIfFailed(mCommandList->Close());
 
-    // Add the command list to the queue for execution.
+    // 실행을 위해 명령 리스트를 큐에 추가합니다.
     ID3D12CommandList* cmdsLists[] = { mCommandList.Get() };
     mCommandQueue->ExecuteCommandLists(_countof(cmdsLists), cmdsLists);
 
-    // Swap the back and front buffers
+    // 백 버퍼와 프론트 버퍼를 교체(Swap)합니다.
     ThrowIfFailed(mSwapChain->Present(0, 0));
 	mCurrBackBuffer = (mCurrBackBuffer + 1) % SwapChainBufferCount;
 
-    // Advance the fence value to mark commands up to this fence point.
+    // 이 펜스 지점까지의 명령을 표시하기 위해 펜스 값을 증가시킵니다.
     mCurrFrameResource->Fence = ++mCurrentFence;
     
-    // Add an instruction to the command queue to set a new fence point. 
-    // Because we are on the GPU timeline, the new fence point won't be 
-    // set until the GPU finishes processing all the commands prior to this Signal().
+    // 새 펜스 지점을 설정하라는 명령을 명령 큐에 추가합니다. 
+    // GPU 타임라인에 있으므로, GPU가 이 Signal() 이전의 모든 명령 처리를 
+    // 마칠 때까지 새 펜스 지점이 설정되지 않습니다.
     mCommandQueue->Signal(mFence.Get(), mCurrentFence);
 }
 
@@ -301,27 +300,27 @@ void ShapesApp::OnMouseMove(WPARAM btnState, int x, int y)
 {
     if((btnState & MK_LBUTTON) != 0)
     {
-        // Make each pixel correspond to a quarter of a degree.
+        // 각 픽셀이 0.25도에 대응하도록 합니다.
         float dx = XMConvertToRadians(0.25f*static_cast<float>(x - mLastMousePos.x));
         float dy = XMConvertToRadians(0.25f*static_cast<float>(y - mLastMousePos.y));
 
-        // Update angles based on input to orbit camera around box.
+        // 상자 주위를 공전하는 카메라의 각도를 입력에 따라 업데이트합니다.
         mTheta += dx;
         mPhi += dy;
 
-        // Restrict the angle mPhi.
+        // mPhi 각도를 제한합니다.
         mPhi = MathHelper::Clamp(mPhi, 0.1f, MathHelper::Pi - 0.1f);
     }
     else if((btnState & MK_RBUTTON) != 0)
     {
-        // Make each pixel correspond to 0.2 unit in the scene.
+        // 각 픽셀이 씬에서 0.2 유닛에 대응하도록 합니다.
         float dx = 0.05f*static_cast<float>(x - mLastMousePos.x);
         float dy = 0.05f*static_cast<float>(y - mLastMousePos.y);
 
-        // Update the camera radius based on input.
+        // 입력에 따라 카메라 반지름을 업데이트합니다.
         mRadius += dx - dy;
 
-        // Restrict the radius.
+        // 반지름을 제한합니다.
         mRadius = MathHelper::Clamp(mRadius, 5.0f, 150.0f);
     }
 
@@ -339,12 +338,12 @@ void ShapesApp::OnKeyboardInput(const GameTimer& gt)
  
 void ShapesApp::UpdateCamera(const GameTimer& gt)
 {
-	// Convert Spherical to Cartesian coordinates.
+	// 구면 좌표를 데카르트 좌표로 변환합니다.
 	mEyePos.x = mRadius*sinf(mPhi)*cosf(mTheta);
 	mEyePos.z = mRadius*sinf(mPhi)*sinf(mTheta);
 	mEyePos.y = mRadius*cosf(mPhi);
 
-	// Build the view matrix.
+	// 뷰 행렬을 생성합니다.
 	XMVECTOR pos = XMVectorSet(mEyePos.x, mEyePos.y, mEyePos.z, 1.0f);
 	XMVECTOR target = XMVectorZero();
 	XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
@@ -358,8 +357,9 @@ void ShapesApp::UpdateObjectCBs(const GameTimer& gt)
 	auto currObjectCB = mCurrFrameResource->ObjectCB.get();
 	for(auto& e : mAllRitems)
 	{
-		// Only update the cbuffer data if the constants have changed.  
-		// This needs to be tracked per frame resource.
+		// 주석
+        // FrameResource가 3개이기 때문에, 우선 세 FrameResource에 각각 RenderItem을 업데이트 한다.
+        // 만약 RenderItem이 수정됐다면 NumFramesDirty를 다시 3으로 설정한다.
 		if(e->NumFramesDirty > 0)
 		{
 			XMMATRIX world = XMLoadFloat4x4(&e->World);
@@ -369,7 +369,7 @@ void ShapesApp::UpdateObjectCBs(const GameTimer& gt)
 
 			currObjectCB->CopyData(e->ObjCBIndex, objConstants);
 
-			// Next FrameResource need to be updated too.
+			// 다음 FrameResource도 업데이트되어야 합니다.
 			e->NumFramesDirty--;
 		}
 	}
@@ -407,11 +407,11 @@ void ShapesApp::BuildDescriptorHeaps()
 {
     UINT objCount = (UINT)mOpaqueRitems.size();
 
-    // Need a CBV descriptor for each object for each frame resource,
-    // +1 for the perPass CBV for each frame resource.
+    // 각 프레임 리소스의 각 객체에 대한 CBV 디스크립터가 필요하며,
+    // 각 프레임 리소스의 pass당 CBV를 위해 +1이 필요합니다.
     UINT numDescriptors = (objCount+1) * gNumFrameResources;
 
-    // Save an offset to the start of the pass CBVs.  These are the last 3 descriptors.
+    // Pass CBV의 시작 오프셋을 저장합니다. 이들은 마지막 3개의 디스크립터입니다.
     mPassCbvOffset = objCount * gNumFrameResources;
 
     D3D12_DESCRIPTOR_HEAP_DESC cbvHeapDesc;
@@ -429,7 +429,7 @@ void ShapesApp::BuildConstantBufferViews()
 
     UINT objCount = (UINT)mOpaqueRitems.size();
 
-    // Need a CBV descriptor for each object for each frame resource.
+    // 각 프레임 리소스의 각 객체에 대한 CBV 디스크립터가 필요합니다.
     for(int frameIndex = 0; frameIndex < gNumFrameResources; ++frameIndex)
     {
         auto objectCB = mFrameResources[frameIndex]->ObjectCB->Resource();
@@ -437,10 +437,10 @@ void ShapesApp::BuildConstantBufferViews()
         {
             D3D12_GPU_VIRTUAL_ADDRESS cbAddress = objectCB->GetGPUVirtualAddress();
 
-            // Offset to the ith object constant buffer in the buffer.
+            // 버퍼 내 i번째 객체 상수 버퍼에 대한 오프셋입니다.
             cbAddress += i*objCBByteSize;
 
-            // Offset to the object cbv in the descriptor heap.
+            // 디스크립터 힙 내의 객체 CBV에 대한 오프셋입니다.
             int heapIndex = frameIndex*objCount + i;
             auto handle = CD3DX12_CPU_DESCRIPTOR_HANDLE(mCbvHeap->GetCPUDescriptorHandleForHeapStart());
             handle.Offset(heapIndex, mCbvSrvUavDescriptorSize);
@@ -455,13 +455,13 @@ void ShapesApp::BuildConstantBufferViews()
 
     UINT passCBByteSize = d3dUtil::CalcConstantBufferByteSize(sizeof(PassConstants));
 
-    // Last three descriptors are the pass CBVs for each frame resource.
+    // 마지막 세 개의 디스크립터는 각 프레임 리소스에 대한 Pass CBV입니다.
     for(int frameIndex = 0; frameIndex < gNumFrameResources; ++frameIndex)
     {
         auto passCB = mFrameResources[frameIndex]->PassCB->Resource();
         D3D12_GPU_VIRTUAL_ADDRESS cbAddress = passCB->GetGPUVirtualAddress();
 
-        // Offset to the pass cbv in the descriptor heap.
+        // 디스크립터 힙 내의 Pass CBV에 대한 오프셋입니다.
         int heapIndex = mPassCbvOffset + frameIndex;
         auto handle = CD3DX12_CPU_DESCRIPTOR_HANDLE(mCbvHeap->GetCPUDescriptorHandleForHeapStart());
         handle.Offset(heapIndex, mCbvSrvUavDescriptorSize);
@@ -482,18 +482,18 @@ void ShapesApp::BuildRootSignature()
     CD3DX12_DESCRIPTOR_RANGE cbvTable1;
     cbvTable1.Init(D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 1, 1);
 
-	// Root parameter can be a table, root descriptor or root constants.
+	// 루트 파라미터는 테이블, 루트 디스크립터 또는 루트 상수일 수 있습니다.
 	CD3DX12_ROOT_PARAMETER slotRootParameter[2];
 
-	// Create root CBVs.
+	// 루트 CBV들을 생성합니다.
     slotRootParameter[0].InitAsDescriptorTable(1, &cbvTable0);
     slotRootParameter[1].InitAsDescriptorTable(1, &cbvTable1);
 
-	// A root signature is an array of root parameters.
+	// 루트 시그니처는 루트 파라미터들의 배열입니다.
 	CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(2, slotRootParameter, 0, nullptr, 
         D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
-	// create a root signature with a single slot which points to a descriptor range consisting of a single constant buffer
+	// 단일 상수 버퍼로 구성된 디스크립터 범위를 가리키는 단일 슬롯을 가진 루트 시그니처를 생성합니다.
 	ComPtr<ID3DBlob> serializedRootSig = nullptr;
 	ComPtr<ID3DBlob> errorBlob = nullptr;
 	HRESULT hr = D3D12SerializeRootSignature(&rootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1,
@@ -533,24 +533,23 @@ void ShapesApp::BuildShapeGeometry()
 	GeometryGenerator::MeshData cylinder = geoGen.CreateCylinder(0.5f, 0.3f, 3.0f, 20, 20);
 
 	//
-	// We are concatenating all the geometry into one big vertex/index buffer.  So
-	// define the regions in the buffer each submesh covers.
+	// 모든 기하도형을 하나의 커다란 정점/인덱스 버퍼로 합칩니다.
 	//
 
-	// Cache the vertex offsets to each object in the concatenated vertex buffer.
+	// 합쳐진 정점 버퍼 내의 각 객체에 대한 정점 오프셋을 캐시합니다.
 	UINT boxVertexOffset = 0;
 	UINT gridVertexOffset = (UINT)box.Vertices.size();
 	UINT sphereVertexOffset = gridVertexOffset + (UINT)grid.Vertices.size();
 	UINT cylinderVertexOffset = sphereVertexOffset + (UINT)sphere.Vertices.size();
 
-	// Cache the starting index for each object in the concatenated index buffer.
+	// 합쳐진 인덱스 버퍼 내의 각 객체에 대한 시작 인덱스를 캐시합니다.
 	UINT boxIndexOffset = 0;
 	UINT gridIndexOffset = (UINT)box.Indices32.size();
 	UINT sphereIndexOffset = gridIndexOffset + (UINT)grid.Indices32.size();
 	UINT cylinderIndexOffset = sphereIndexOffset + (UINT)sphere.Indices32.size();
 
-    // Define the SubmeshGeometry that cover different 
-    // regions of the vertex/index buffers.
+    // 정점/인덱스 버퍼의 서로 다른 영역을 차지하는
+    // SubmeshGeometry를 정의합니다.
 
 	SubmeshGeometry boxSubmesh;
 	boxSubmesh.IndexCount = (UINT)box.Indices32.size();
@@ -573,8 +572,8 @@ void ShapesApp::BuildShapeGeometry()
 	cylinderSubmesh.BaseVertexLocation = cylinderVertexOffset;
 
 	//
-	// Extract the vertex elements we are interested in and pack the
-	// vertices of all the meshes into one vertex buffer.
+	// 관심 있는 정점 요소들을 추출하고 모든 메쉬의 정점들을
+	// 하나의 정점 버퍼에 패킹합니다.
 	//
 
 	auto totalVertexCount =
@@ -622,12 +621,17 @@ void ShapesApp::BuildShapeGeometry()
 	auto geo = std::make_unique<MeshGeometry>();
 	geo->Name = "shapeGeo";
 
+    // 주석
+    // CPU 백업용
 	ThrowIfFailed(D3DCreateBlob(vbByteSize, &geo->VertexBufferCPU));
 	CopyMemory(geo->VertexBufferCPU->GetBufferPointer(), vertices.data(), vbByteSize);
 
 	ThrowIfFailed(D3DCreateBlob(ibByteSize, &geo->IndexBufferCPU));
 	CopyMemory(geo->IndexBufferCPU->GetBufferPointer(), indices.data(), ibByteSize);
 
+    // 주석
+    // GPU 접근용으로 내부적으로 UploadHeap을 생성하여 DefaultHeap으로 복사
+    // UploadHeap은 GPU가 접근할 수 없는 메모리이므로, 복사 후 UploadHeap은 해제됨
 	geo->VertexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
 		mCommandList.Get(), vertices.data(), vbByteSize, geo->VertexBufferUploader);
 
@@ -652,7 +656,7 @@ void ShapesApp::BuildPSOs()
     D3D12_GRAPHICS_PIPELINE_STATE_DESC opaquePsoDesc;
 
 	//
-	// PSO for opaque objects.
+	// 불투명(Opaque) 객체용 PSO입니다.
 	//
     ZeroMemory(&opaquePsoDesc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
 	opaquePsoDesc.InputLayout = { mInputLayout.data(), (UINT)mInputLayout.size() };
@@ -682,7 +686,7 @@ void ShapesApp::BuildPSOs()
 
 
     //
-    // PSO for opaque wireframe objects.
+    // 불투명 와이어프레임 객체용 PSO입니다.
     //
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC opaqueWireframePsoDesc = opaquePsoDesc;
@@ -704,7 +708,7 @@ void ShapesApp::BuildRenderItems()
 	auto boxRitem = std::make_unique<RenderItem>();
 	XMStoreFloat4x4(&boxRitem->World, XMMatrixScaling(2.0f, 2.0f, 2.0f)*XMMatrixTranslation(0.0f, 0.5f, 0.0f));
 	boxRitem->ObjCBIndex = 0;
-	boxRitem->Geo = mGeometries["shapeGeo"].get();
+	boxRitem->Geo = mGeometries["shapeGeo"].get();  // 주석: 같은 MeshGeometry를 공유하고 있음
 	boxRitem->PrimitiveType = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 	boxRitem->IndexCount = boxRitem->Geo->DrawArgs["box"].IndexCount;
 	boxRitem->StartIndexLocation = boxRitem->Geo->DrawArgs["box"].StartIndexLocation;
@@ -773,7 +777,7 @@ void ShapesApp::BuildRenderItems()
 		mAllRitems.push_back(std::move(rightSphereRitem));
 	}
 
-	// All the render items are opaque.
+	// 모든 렌더 아이템은 불투명합니다.
 	for(auto& e : mAllRitems)
 		mOpaqueRitems.push_back(e.get());
 }
@@ -784,7 +788,7 @@ void ShapesApp::DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::v
  
 	auto objectCB = mCurrFrameResource->ObjectCB->Resource();
 
-    // For each render item...
+    // 각 렌더 아이템에 대하여...
     for(size_t i = 0; i < ritems.size(); ++i)
     {
         auto ri = ritems[i];
@@ -793,7 +797,7 @@ void ShapesApp::DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::v
         cmdList->IASetIndexBuffer(&ri->Geo->IndexBufferView());
         cmdList->IASetPrimitiveTopology(ri->PrimitiveType);
 
-        // Offset to the CBV in the descriptor heap for this object and for this frame resource.
+        // 이 객체와 이 프레임 리소스에 대한 디스크립터 힙 내 CBV 오프셋입니다.
         UINT cbvIndex = mCurrFrameResourceIndex*(UINT)mOpaqueRitems.size() + ri->ObjCBIndex;
         auto cbvHandle = CD3DX12_GPU_DESCRIPTOR_HANDLE(mCbvHeap->GetGPUDescriptorHandleForHeapStart());
         cbvHandle.Offset(cbvIndex, mCbvSrvUavDescriptorSize);
