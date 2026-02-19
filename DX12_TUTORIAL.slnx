@@ -3,7 +3,15 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="4. Initialization/4. Initialization.vcxproj" Id="258d53ec-5bda-4acd-b76f-d3517d19b5c5" />
-  <Project Path="6. BOX/6. BOX.vcxproj" Id="737a7312-90f3-49e7-9dba-b1743d9c82b0" />
+  <Folder Name="/4. Init Direct3D/">
+    <Project Path="4. Init Direct3D/Initialization.vcxproj" Id="1a003672-c354-422a-a131-057f1dc0f912" />
+  </Folder>
+  <Folder Name="/6. Drawing in Direct3D Part I/">
+    <Project Path="6. Drawing in Direct3D Part I/BOX.vcxproj" Id="f4e26da5-8cb1-48e2-8194-8f25096c5aaa" />
+  </Folder>
+  <Folder Name="/7. Drawing in Direct3D Part II/">
+    <Project Path="7. Drawing in Direct3D Part II/LandAndWaves/LandAndWaves.vcxproj" Id="bdc63514-5d6b-4c7e-bc4f-11f19364456a" />
+    <Project Path="7. Drawing in Direct3D Part II/Shapes/Shapes.vcxproj" Id="3f4d6e80-3635-4577-b6ac-ce8b90068bdd" />
+  </Folder>
   <Project Path="TEST/TEST.vcxproj" Id="da0f0471-9134-490b-a7d3-1686036c74c8" />
 </Solution>
