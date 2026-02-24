@@ -449,9 +449,10 @@ void CrateApp::UpdateMainPassCB(const GameTimer& gt)
 
 void CrateApp::LoadTextures()
 {
-	auto woodCrateTex = std::make_unique<Texture>();
-	woodCrateTex->Name = "woodCrateTex";
-	woodCrateTex->Filename = L"../../Textures/WoodCrate01.dds";
+	auto woodCrateTex = std::make_unique<Texture>();	// Texture(Name, Filename, Resource, UploadeHeap)
+	woodCrateTex->Name = "woodCrateTex";	// 이름
+	woodCrateTex->Filename = L"../../Textures/WoodCrate01.dds";		// 파일 경로
+	// Resource(=Default Heap)와 UploadHeap을 반환함
 	ThrowIfFailed(DirectX::CreateDDSTextureFromFile12(md3dDevice.Get(),
 		mCommandList.Get(), woodCrateTex->Filename.c_str(),
 		woodCrateTex->Resource, woodCrateTex->UploadHeap));
@@ -461,18 +462,21 @@ void CrateApp::LoadTextures()
 
 void CrateApp::BuildRootSignature()
 {
+	// gDiffuseMap의 t0
 	CD3DX12_DESCRIPTOR_RANGE texTable;
 	texTable.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
 
     // Root parameter can be a table, root descriptor or root constants.
     CD3DX12_ROOT_PARAMETER slotRootParameter[4];
 
-	// Perfomance TIP: Order from most frequent to least frequent.
+	// Perfomance TIP: 자주 사용하는 것을 앞에 둬라
 	slotRootParameter[0].InitAsDescriptorTable(1, &texTable, D3D12_SHADER_VISIBILITY_PIXEL);
-    slotRootParameter[1].InitAsConstantBufferView(0);
-    slotRootParameter[2].InitAsConstantBufferView(1);
-    slotRootParameter[3].InitAsConstantBufferView(2);
+	// Root Descriptor
+    slotRootParameter[1].InitAsConstantBufferView(0);	// b0
+	slotRootParameter[2].InitAsConstantBufferView(1);	// b1
+	slotRootParameter[3].InitAsConstantBufferView(2);	// b2
 
+	// static Sampler는 루트 시그니처에 포함될 수 있다. 다음은 array에 6개의 static sampler를 포함하는 함수이다.
 	auto staticSamplers = GetStaticSamplers();
 
     // A root signature is an array of root parameters.
