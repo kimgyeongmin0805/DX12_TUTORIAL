@@ -13,5 +13,10 @@
     <Project Path="7. Drawing in Direct3D Part II/LandAndWaves/LandAndWaves.vcxproj" Id="bdc63514-5d6b-4c7e-bc4f-11f19364456a" />
     <Project Path="7. Drawing in Direct3D Part II/Shapes/Shapes.vcxproj" Id="3f4d6e80-3635-4577-b6ac-ce8b90068bdd" />
   </Folder>
+  <Folder Name="/9. Texturing/">
+    <Project Path="9. Texturing/Crate/Crate.vcxproj" Id="99bad649-f897-4374-b69d-eeb3f9cae027" />
+    <Project Path="9. Texturing/TexColumns/TexColumns.vcxproj" Id="23d47cee-6f04-46f2-b680-af36fb5a386a" />
+    <Project Path="9. Texturing/TexWaves/TexWaves.vcxproj" Id="0eb5ecaa-3bcb-4b58-9fa9-88176c0e1cff" />
+  </Folder>
   <Project Path="TEST/TEST.vcxproj" Id="da0f0471-9134-490b-a7d3-1686036c74c8" />
 </Solution>
