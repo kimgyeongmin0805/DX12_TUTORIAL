@@ -56,12 +56,14 @@ public:
 
     // We cannot reset the allocator until the GPU is done processing the commands.
     // So each frame needs their own allocator.
+    // 김총무
     // 해석 : 우리는 GPU가 명령어 처리를 끝내기 전까지는 할당자를 리셋할 수 없다.
     // 그러므로 각 프레임은 자신만의 할당자가 필요하다.
     Microsoft::WRL::ComPtr<ID3D12CommandAllocator> CmdListAlloc;
 
     // We cannot update a cbuffer until the GPU is done processing the commands
     // that reference it.  So each frame needs their own cbuffers.
+    // 김총무
     // 해석 : 우리는 GPU가 명령어 처리를 끝내기 전까지는 cbuffer를 업데이트할 수 없다.
     // 그러므로 각 프레임은 자신만의 cbuffers가 필요하다.
     // std::unique_ptr<UploadBuffer<FrameConstants>> FrameCB = nullptr;
