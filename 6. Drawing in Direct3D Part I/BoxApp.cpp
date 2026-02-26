@@ -30,6 +30,9 @@ struct ObjectConstants
 class BoxApp : public D3DApp
 {
 public:
+	// 복사, 이동을 삭제하여 인스턴스가 복사되거나 이동되는 것을 방지한다.
+	// D3DApp 클래스에서 이미 삭제했지만, BoxApp 클래스에서도 명시적으로 삭제하여 복사와 이동이 불가능하다는 것을 명확히 한다.
+	// 싱글턴과 비슷한 성격을 가진다.
 	BoxApp(HINSTANCE hInstance);
     BoxApp(const BoxApp& rhs) = delete;
     BoxApp& operator=(const BoxApp& rhs) = delete;
@@ -54,7 +57,6 @@ private:
     void BuildPSO();
 
 private:
-    
     ComPtr<ID3D12RootSignature> mRootSignature = nullptr;
     ComPtr<ID3D12DescriptorHeap> mCbvHeap = nullptr;
 
@@ -62,9 +64,14 @@ private:
 
 	std::unique_ptr<MeshGeometry> mBoxGeo = nullptr;
 
+	// mvsByteCode와 mpsByteCode는 셰이더 컴파일 결과로 생성된 바이트코드를 저장하는 변수이다.
+	// vs는 버텍스 셰이더(vertex shader)를 나타내며, ps는 픽셀 셰이더(pixel shader)를 나타낸다.
     ComPtr<ID3DBlob> mvsByteCode = nullptr;
     ComPtr<ID3DBlob> mpsByteCode = nullptr;
 
+	// 입력 레이아웃은 정점 버퍼의 데이터 형식을 정의하는 것이다.
+	// 입력 레이아웃을 통해 GPU가 정점 버퍼에서 데이터를 어떻게 읽어야 하는지 알 수 있다.
+	// 입력 레이아웃은 셰이더에서 정의된 입력 구조체와 일치해야 한다.
     std::vector<D3D12_INPUT_ELEMENT_DESC> mInputLayout;
 
     ComPtr<ID3D12PipelineState> mPSO = nullptr;
@@ -73,6 +80,7 @@ private:
     XMFLOAT4X4 mView = MathHelper::Identity4x4();
     XMFLOAT4X4 mProj = MathHelper::Identity4x4();
 
+	// 구 좌표계에서 카메라 위치 변수
     float mTheta = 1.5f*XM_PI;
     float mPhi = XM_PIDIV4;
     float mRadius = 5.0f;
@@ -105,6 +113,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE prevInstance,
     }
 }
 
+// 기본 생성자만 암시적으로 호출되는 것이지, 일반 생성자는 명시적으로 부모를 호출해야 한다. 
 BoxApp::BoxApp(HINSTANCE hInstance)
 : D3DApp(hInstance) 
 {
@@ -122,6 +131,7 @@ bool BoxApp::Initialize()
 	// 초기 명령을 기록하기 위해 커맨드 리스트를 리셋한다.
     ThrowIfFailed(mCommandList->Reset(mDirectCmdListAlloc.Get(), nullptr));
  
+	// 초기화 루틴을 실행한다. 이 루틴에서는 커맨드 리스트에 초기화 명령을 기록한다.
     BuildDescriptorHeaps();
 	BuildConstantBuffers();
     BuildRootSignature();
@@ -152,6 +162,7 @@ void BoxApp::OnResize()
 void BoxApp::Update(const GameTimer& gt)
 {
     // Convert Spherical to Cartesian coordinates.
+	// 구 좌표계를 직교 좌표계로 변환한다.
     float x = mRadius*sinf(mPhi)*cosf(mTheta);
     float z = mRadius*sinf(mPhi)*sinf(mTheta);
     float y = mRadius*cosf(mPhi);
@@ -161,6 +172,8 @@ void BoxApp::Update(const GameTimer& gt)
     XMVECTOR target = XMVectorZero();
     XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
 
+	// view 행렬
+	// 직관적으로 XMMATRIX는 계산용, XMFLOAT4X4는 저장용으로 기억하자
     XMMATRIX view = XMMatrixLookAtLH(pos, target, up);
     XMStoreFloat4x4(&mView, view);
 
@@ -168,7 +181,7 @@ void BoxApp::Update(const GameTimer& gt)
     XMMATRIX proj = XMLoadFloat4x4(&mProj);
     XMMATRIX worldViewProj = world*view*proj;
 
-	// Update the constant buffer with the latest worldViewProj matrix.
+	// 상수 버퍼를 최신 worldViewProj 행렬로 업데이트한다.
 	ObjectConstants objConstants;
     XMStoreFloat4x4(&objConstants.WorldViewProj, XMMatrixTranspose(worldViewProj));
     mObjectCB->CopyData(0, objConstants);
@@ -251,11 +264,14 @@ void BoxApp::OnMouseDown(WPARAM btnState, int x, int y)
     mLastMousePos.x = x;
     mLastMousePos.y = y;
 
+	// 마우스 버튼이 눌렸을 때, SetCapture 함수를 호출하여 마우스 입력을 캡처한다.
+	// 캡쳐란 마우스 입력이 윈도우의 클라이언트 영역 밖에서도 계속해서 해당 윈도우로 전달되도록 하는 것이다.
     SetCapture(mhMainWnd);
 }
 
 void BoxApp::OnMouseUp(WPARAM btnState, int x, int y)
 {
+	// 마우스 버튼이 올라갔을 때, SetCapture로 캡처한 마우스 입력을 해제한다.
     ReleaseCapture();
 }
 
@@ -274,6 +290,7 @@ void BoxApp::OnMouseMove(WPARAM btnState, int x, int y)
         mPhi += dy;
 
         // Restrict the angle mPhi.
+		// 90도가 되면 회전축과 카메라가 일치하여 회전축이 사라지는 지점이 된다. 이를 방지하기 위해 mPhi의 범위를 0.1에서 179.9도로 제한한다.
         mPhi = MathHelper::Clamp(mPhi, 0.1f, MathHelper::Pi - 0.1f);
     }
     else if((btnState & MK_RBUTTON) != 0)
@@ -289,6 +306,7 @@ void BoxApp::OnMouseMove(WPARAM btnState, int x, int y)
         mRadius = MathHelper::Clamp(mRadius, 3.0f, 15.0f);
     }
 
+	// 버튼이 눌리지 않아도 마우스의 위치는 계속 업데이트 해야한다.
     mLastMousePos.x = x;
     mLastMousePos.y = y;
 }
@@ -298,7 +316,7 @@ void BoxApp::BuildDescriptorHeaps()
     D3D12_DESCRIPTOR_HEAP_DESC cbvHeapDesc;
     cbvHeapDesc.NumDescriptors = 1;
     cbvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-    cbvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+	cbvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;  // 셰이더에서 접근할 수 있도록 힙을 셰이더 가시적으로 만든다.
 	cbvHeapDesc.NodeMask = 0;
     ThrowIfFailed(md3dDevice->CreateDescriptorHeap(&cbvHeapDesc,
         IID_PPV_ARGS(&mCbvHeap)));
@@ -308,12 +326,13 @@ void BoxApp::BuildConstantBuffers()
 {
 	mObjectCB = std::make_unique<UploadBuffer<ObjectConstants>>(md3dDevice.Get(), 1, true);
 
+	// 256바이트의 배수로 상수 버퍼의 크기를 계산한다.
 	UINT objCBByteSize = d3dUtil::CalcConstantBufferByteSize(sizeof(ObjectConstants));
 
 	D3D12_GPU_VIRTUAL_ADDRESS cbAddress = mObjectCB->Resource()->GetGPUVirtualAddress();
     // Offset to the ith object constant buffer in the buffer.
     int boxCBufIndex = 0;
-	cbAddress += boxCBufIndex*objCBByteSize;
+	cbAddress += boxCBufIndex * objCBByteSize;
 
 	D3D12_CONSTANT_BUFFER_VIEW_DESC cbvDesc;
 	cbvDesc.BufferLocation = cbAddress;
@@ -326,25 +345,23 @@ void BoxApp::BuildConstantBuffers()
 
 void BoxApp::BuildRootSignature()
 {
-	// Shader programs typically require resources as input (constant buffers,
-	// textures, samplers).  The root signature defines the resources the shader
-	// programs expect.  If we think of the shader programs as a function, and
-	// the input resources as function parameters, then the root signature can be
-	// thought of as defining the function signature.  
+	// 쉐이더가 함수이고, 입력 자원들을 파라미터라고 한다면 루트 시그니처는 그 함수의 시그니처라고 할 수 있다.
 
-	// Root parameter can be a table, root descriptor or root constants.
+	// 현재 루트 파라미터 하나는 상수 버퍼 뷰 하나를 포함하는 서술자 테이블을 가리킨다.
 	CD3DX12_ROOT_PARAMETER slotRootParameter[1];
 
 	// Create a single descriptor table of CBVs.
+	// 서술자 테이블은 서술자 힙의 특정 위치(주소)를 참조하는 포인터라고 생각하면 된다.
 	CD3DX12_DESCRIPTOR_RANGE cbvTable;
 	cbvTable.Init(D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 1, 0);
 	slotRootParameter[0].InitAsDescriptorTable(1, &cbvTable);
 
 	// A root signature is an array of root parameters.
-	CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(1, slotRootParameter, 0, nullptr, 
+	CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(1, slotRootParameter, 0, nullptr,
 		D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
-	// create a root signature with a single slot which points to a descriptor range consisting of a single constant buffer
+	// 루트 시그니처를 직렬화한다. 직렬화란 데이터를 연속된 바이트 스트림으로 변환하는 과정이다. D3D12SerializeRootSignature 함수는 루트 시그니처 설명을 바이트 코드로 변환하여 GPU가 이해할 수 있도록 한다.
+	// 직렬화는 여기 말고도 셰이더 컴파일에서도 사용된다. 셰이더 컴파일에서는 HLSL 코드를 바이트 코드로 변환하는 과정에서 직렬화가 이루어진다.
 	ComPtr<ID3DBlob> serializedRootSig = nullptr;
 	ComPtr<ID3DBlob> errorBlob = nullptr;
 	HRESULT hr = D3D12SerializeRootSignature(&rootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1,
@@ -423,13 +440,17 @@ void BoxApp::BuildBoxGeometry()
 
 	mBoxGeo = std::make_unique<MeshGeometry>();
 	mBoxGeo->Name = "boxGeo";
-
+	
+	// VertexBufferCPU와 IndexBufferCPU에 공간을 할당하고, 내용을 복사한다.
 	ThrowIfFailed(D3DCreateBlob(vbByteSize, &mBoxGeo->VertexBufferCPU));
 	CopyMemory(mBoxGeo->VertexBufferCPU->GetBufferPointer(), vertices.data(), vbByteSize);
 
 	ThrowIfFailed(D3DCreateBlob(ibByteSize, &mBoxGeo->IndexBufferCPU));
 	CopyMemory(mBoxGeo->IndexBufferCPU->GetBufferPointer(), indices.data(), ibByteSize);
 
+	// GPU에 버텍스 버퍼와 인덱스 버퍼를 생성하고, CPU에서 만든 버퍼의 내용을 GPU 버퍼로 복사한다.
+	// 내부적으로는 UploadBuffer를 거쳐서 DefaultBuffer로 복사하는 과정을 거친다.
+	// UploadBuffer는 CPU에서 GPU로 데이터를 업로드하는 버퍼이고, DefaultBuffer는 GPU에서 실제로 사용되는 버퍼이다.
 	mBoxGeo->VertexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
 		mCommandList.Get(), vertices.data(), vbByteSize, mBoxGeo->VertexBufferUploader);
 
@@ -441,6 +462,8 @@ void BoxApp::BuildBoxGeometry()
 	mBoxGeo->IndexFormat = DXGI_FORMAT_R16_UINT;
 	mBoxGeo->IndexBufferByteSize = ibByteSize;
 
+	// DrawArgs는 서브메시에 대한 정보를 담고 있는 구조체이다. 서브메시는 하나의 그리기 호출로 렌더링할 수 있는 지오메트리를 나타낸다.
+	// SubmeshGeometry와 MeshGeometry의 관계는 SubmeshGeometry가 MeshGeometry의 부분 집합이라고 생각하면 된다. MeshGeometry는 전체 지오메트리를 나타내고, SubmeshGeometry는 그 중에서 하나의 부분을 나타낸다.
 	SubmeshGeometry submesh;
 	submesh.IndexCount = (UINT)indices.size();
 	submesh.StartIndexLocation = 0;
