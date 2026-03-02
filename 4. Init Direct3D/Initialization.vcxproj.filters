@@ -39,6 +39,9 @@
     <ClCompile Include="..\Common\GameTimer.cpp">
       <Filter>Header Files</Filter>
     </ClCompile>
+    <ClCompile Include="MyInitDirect3DApp.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Common\Camera.h">
