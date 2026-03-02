@@ -30,10 +30,6 @@ struct ObjectConstants
 class BoxApp : public D3DApp
 {
 public:
-	// 김총무
-	// 복사, 이동을 삭제하여 인스턴스가 복사되거나 이동되는 것을 방지한다.
-	// D3DApp 클래스에서 이미 삭제했지만, BoxApp 클래스에서도 명시적으로 삭제하여 복사와 이동이 불가능하다는 것을 명확히 한다.
-	// 싱글턴과 비슷한 성격을 가진다.
 	BoxApp(HINSTANCE hInstance);
     BoxApp(const BoxApp& rhs) = delete;
     BoxApp& operator=(const BoxApp& rhs) = delete;
@@ -65,16 +61,9 @@ private:
 
 	std::unique_ptr<MeshGeometry> mBoxGeo = nullptr;
 
-	// 김총무
-	// mvsByteCode와 mpsByteCode는 셰이더 컴파일 결과로 생성된 바이트코드를 저장하는 변수이다.
-	// vs는 버텍스 셰이더(vertex shader)를 나타내며, ps는 픽셀 셰이더(pixel shader)를 나타낸다.
     ComPtr<ID3DBlob> mvsByteCode = nullptr;
     ComPtr<ID3DBlob> mpsByteCode = nullptr;
 
-	// 김총무
-	// 입력 레이아웃은 정점 버퍼의 데이터 형식을 정의하는 것이다.
-	// 입력 레이아웃을 통해 GPU가 정점 버퍼에서 데이터를 어떻게 읽어야 하는지 알 수 있다.
-	// 입력 레이아웃은 셰이더에서 정의된 입력 구조체와 일치해야 한다.
     std::vector<D3D12_INPUT_ELEMENT_DESC> mInputLayout;
 
     ComPtr<ID3D12PipelineState> mPSO = nullptr;
@@ -83,8 +72,6 @@ private:
     XMFLOAT4X4 mView = MathHelper::Identity4x4();
     XMFLOAT4X4 mProj = MathHelper::Identity4x4();
 
-	// 김총무
-	// 구 좌표계에서 카메라 위치 변수
     float mTheta = 1.5f*XM_PI;
     float mPhi = XM_PIDIV4;
     float mRadius = 5.0f;
@@ -95,10 +82,7 @@ private:
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE prevInstance,
 				   PSTR cmdLine, int showCmd)
 {
-    // 김총무
-    // 런타임에 메모리 누스를 체크하도록 설정한다.
-	// _CRTDBG_ALLOC_MEM_DF: 할당된 모든 메모리를 추적한다.
-	// _CRTDBG_LEAK_CHECK_DF: 프로그램 종료 시점에 메모리 누수가 있는지 검사한다.
+
 #if defined(DEBUG) | defined(_DEBUG)
 	_CrtSetDbgFlag( _CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF );
 #endif
@@ -118,8 +102,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE prevInstance,
     }
 }
 
-// 김총무
-// 기본 생성자만 암시적으로 호출되는 것이지, 일반 생성자는 명시적으로 부모를 호출해야 한다.
 BoxApp::BoxApp(HINSTANCE hInstance)
 : D3DApp(hInstance) 
 {
@@ -134,12 +116,8 @@ bool BoxApp::Initialize()
     if(!D3DApp::Initialize())
 		return false;
 		
-	// 김총무
-	// 초기 명령을 기록하기 위해 커맨드 리스트를 리셋한다.
     ThrowIfFailed(mCommandList->Reset(mDirectCmdListAlloc.Get(), nullptr));
  
-	// 김총무
-	// 초기화 루틴을 실행한다. 이 루틴에서는 커맨드 리스트에 초기화 명령을 기록한다.
     BuildDescriptorHeaps();
 	BuildConstantBuffers();
     BuildRootSignature();
@@ -147,14 +125,10 @@ bool BoxApp::Initialize()
     BuildBoxGeometry();
     BuildPSO();
 
-	// 김총무
-	// 초기 명령을 기록하는 것을 마쳤으므로 커맨드 리스트를 클로즈하고 커맨드 큐에 추가하여 실행한다.
     ThrowIfFailed(mCommandList->Close());
 	ID3D12CommandList* cmdsLists[] = { mCommandList.Get() };
 	mCommandQueue->ExecuteCommandLists(_countof(cmdsLists), cmdsLists);
 
-	// 김총무
-	// 커맨드 큐에 추가된 초기화 명령이 완료될 때까지 기다린다.
     FlushCommandQueue();
 
 	return true;
@@ -164,29 +138,20 @@ void BoxApp::OnResize()
 {
 	D3DApp::OnResize();
 
-    // 김총무
-    // 윈도우 크기가 변경되었으므로 종횡비를 업데이트하고 투영 행렬을 다시 계산한다.
     XMMATRIX P = XMMatrixPerspectiveFovLH(0.25f*MathHelper::Pi, AspectRatio(), 1.0f, 1000.0f);
     XMStoreFloat4x4(&mProj, P);
 }
 
 void BoxApp::Update(const GameTimer& gt)
 {
-    // Convert Spherical to Cartesian coordinates.
-	// 김총무
-	// 구 좌표계를 직교 좌표계로 변환한다.
     float x = mRadius*sinf(mPhi)*cosf(mTheta);
     float z = mRadius*sinf(mPhi)*sinf(mTheta);
     float y = mRadius*cosf(mPhi);
 
-    // Build the view matrix.
     XMVECTOR pos = XMVectorSet(x, y, z, 1.0f);
     XMVECTOR target = XMVectorZero();
     XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
 
-	// 김총무
-	// view 행렬
-	// 직관적으로 XMMATRIX는 계산용, XMFLOAT4X4는 저장용으로 기억하자
     XMMATRIX view = XMMatrixLookAtLH(pos, target, up);
     XMStoreFloat4x4(&mView, view);
 
@@ -194,8 +159,6 @@ void BoxApp::Update(const GameTimer& gt)
     XMMATRIX proj = XMLoadFloat4x4(&mProj);
     XMMATRIX worldViewProj = world*view*proj;
 
-	// 김총무
-	// 상수 버퍼를 최신 worldViewProj 행렬로 업데이트한다.
 	ObjectConstants objConstants;
     XMStoreFloat4x4(&objConstants.WorldViewProj, XMMatrixTranspose(worldViewProj));
     mObjectCB->CopyData(0, objConstants);
@@ -222,34 +185,17 @@ void BoxApp::Draw(const GameTimer& gt)
     mCommandList->ClearRenderTargetView(CurrentBackBufferView(), Colors::LightSteelBlue, 0, nullptr);
     mCommandList->ClearDepthStencilView(DepthStencilView(), D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, nullptr);
 	
-	// 김총무
-	// Output merger에서 렌더 타겟과 뎁스 스텐실 뷰를 설정한다.
 	mCommandList->OMSetRenderTargets(1, &CurrentBackBufferView(), true, &DepthStencilView());
 
-    // 김총무
-    // 서술자 힙은 자원을 저장하는 배열에 불과하다.
-	// setDescriptorHeaps 함수는 파이프라인에 서술자 힙을 바인딩하는 역할을 한다. 즉, GPU가 파이프라인을 통해 자원에 접근할 수 있도록 설정하는 것이다.
-	// RTV와 DSV는 위에 OMSetRenderTargets 함수에서 렌더 타겟과 뎁스 스텐실 뷰로 설정했으므로 현재 서술자 힙에 포함할 필요도, 아래에 SetGraphicsRootDescriptorTable 함수에서 바인딩할 필요도 없다.
 	ID3D12DescriptorHeap* descriptorHeaps[] = { mCbvHeap.Get() };
 	mCommandList->SetDescriptorHeaps(_countof(descriptorHeaps), descriptorHeaps);
 
-	// 김총무
-	// 루트 시그니처란 셰이더 프로그램이 필요로 하는 자원을 정의한 것이다. 실제로 자원을 바인딩하는 것은 아니다.
-	// 자원을 쉐이더 함수에 들어가는 매개변수라고 생각하면 된다. 쉐이더를 함수, 자원을 파라미터로 생각하면 왜 시그니처라고 부르는지 이해가 될 것이다.
-	// Vertex Buffer나 Index Buffer를 루트 시그니처에 바인딩하지 않는 이유는 IA에서 Vertex Buffer와 Index Buffer를 입력으로 받는 것이지 쉐이더가 이 버퍼를 입력으로 받는 것이 아니다.
-	// 쉐이더가 입력으로 받는 것은 ": register" 키워드로 지정된 CBV, SRV, UAV, Sampler 같은 자원들이다.
 	mCommandList->SetGraphicsRootSignature(mRootSignature.Get());
 
 	mCommandList->IASetVertexBuffers(0, 1, &mBoxGeo->VertexBufferView());
 	mCommandList->IASetIndexBuffer(&mBoxGeo->IndexBufferView());
     mCommandList->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     
-	// 김총무
-	// 셰이더에 상수 버퍼 뷰를 바인딩한다.
-	// 앞서 호출한 SetDescriptorHeaps와 SetGraphicsRootSignature 함수는 GPU가 자원에 접근할 수 있도록 설정할 뿐이다.
-	// DescriptorHeap은 자원을 저장하는 배열에 불과하고, RootSignature는 자원의 형식과 개수를 정의할 뿐이다.
-	// 실제로 자원을 바인딩하려면 SetGraphicsRootDescriptorTable 같은 별도의 함수를 호출해야 한다.
-	// DescriptorHeap의 자원 순서와 RootSignature의 자원 순서가 일치해야 한다는 점에 유의하자.
     mCommandList->SetGraphicsRootDescriptorTable(0, mCbvHeap->GetGPUDescriptorHandleForHeapStart());
 
     mCommandList->DrawIndexedInstanced(
@@ -282,16 +228,11 @@ void BoxApp::OnMouseDown(WPARAM btnState, int x, int y)
     mLastMousePos.x = x;
     mLastMousePos.y = y;
 
-	// 김총무
-	// 마우스 버튼이 눌렸을 때, SetCapture 함수를 호출하여 마우스 입력을 캡처한다.
-	// 캡쳐란 마우스 입력이 윈도우의 클라이언트 영역 밖에서도 계속해서 해당 윈도우로 전달되도록 하는 것이다.
     SetCapture(mhMainWnd);
 }
 
 void BoxApp::OnMouseUp(WPARAM btnState, int x, int y)
 {
-	// 김총무
-	// 마우스 버튼이 올라갔을 때, SetCapture로 캡처한 마우스 입력을 해제한다.
     ReleaseCapture();
 }
 
@@ -310,8 +251,6 @@ void BoxApp::OnMouseMove(WPARAM btnState, int x, int y)
         mPhi += dy;
 
         // Restrict the angle mPhi.
-		// 김총무
-		// 90도가 되면 회전축과 카메라가 일치하여 회전축이 사라지는 지점이 된다. 이를 방지하기 위해 mPhi의 범위를 0.1에서 179.9도로 제한한다.
         mPhi = MathHelper::Clamp(mPhi, 0.1f, MathHelper::Pi - 0.1f);
     }
     else if((btnState & MK_RBUTTON) != 0)
@@ -327,18 +266,15 @@ void BoxApp::OnMouseMove(WPARAM btnState, int x, int y)
         mRadius = MathHelper::Clamp(mRadius, 3.0f, 15.0f);
     }
 
-	// 김총무
-	// 버튼이 눌리지 않아도 마우스의 위치는 계속 업데이트 해야한다.
     mLastMousePos.x = x;
     mLastMousePos.y = y;
 }
 
-void BoxApp::BuildDescriptorHeaps()
+void BoxApp:: BuildDescriptorHeaps()
 {
     D3D12_DESCRIPTOR_HEAP_DESC cbvHeapDesc;
     cbvHeapDesc.NumDescriptors = 1;
     cbvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-	// 김총무
 	cbvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;  // 셰이더에서 접근할 수 있도록 힙을 셰이더 가시적으로 만든다.
 	cbvHeapDesc.NodeMask = 0;
     ThrowIfFailed(md3dDevice->CreateDescriptorHeap(&cbvHeapDesc,

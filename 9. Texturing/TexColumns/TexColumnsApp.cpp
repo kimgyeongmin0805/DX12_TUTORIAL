@@ -447,6 +447,8 @@ void TexColumnsApp::UpdateMainPassCB(const GameTimer& gt)
 	currPassCB->CopyData(0, mMainPassCB);
 }
 
+// 김총무
+// CrateApp.cpp와의 차이점 : 텍스쳐를 3개 로드한다.
 void TexColumnsApp::LoadTextures()
 {
 	auto bricksTex = std::make_unique<Texture>();
@@ -524,7 +526,7 @@ void TexColumnsApp::BuildDescriptorHeaps()
 	// Create the SRV heap.
 	//
 	D3D12_DESCRIPTOR_HEAP_DESC srvHeapDesc = {};
-	srvHeapDesc.NumDescriptors = 3;
+	srvHeapDesc.NumDescriptors = 3;		// 김총무: 텍스쳐 3개이기 때문에 서술자의 개수는 3이다.
 	srvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
 	srvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
 	ThrowIfFailed(md3dDevice->CreateDescriptorHeap(&srvHeapDesc, IID_PPV_ARGS(&mSrvDescriptorHeap)));
@@ -547,7 +549,9 @@ void TexColumnsApp::BuildDescriptorHeaps()
 	srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
 	md3dDevice->CreateShaderResourceView(bricksTex.Get(), &srvDesc, hDescriptor);
 
-	// next descriptor
+	// 김총무
+	// CrateApp.cpp에서는 텍스쳐를 하나만 쓰기 때문에 DESCRIPTOR HANDLE의 시작 주소만 사용했었다.
+	// 하지만 여기서는 텍스쳐가 3개이기 때문에 Offset 함수로 mCbvSrvDescriptorSize만큼 이동하며 SRV를 생성해야한다.
 	hDescriptor.Offset(1, mCbvSrvDescriptorSize);
 
 	srvDesc.Format = stoneTex->GetDesc().Format;
@@ -594,13 +598,15 @@ void TexColumnsApp::BuildShapeGeometry()
 	// define the regions in the buffer each submesh covers.
 	//
 
-	// Cache the vertex offsets to each object in the concatenated vertex buffer.
+	// 김총무
+	// Geometry 안에 여러 Sub Geometry가 연속으로 저장되어있기 때문에 Offset을 설정해야한다.
 	UINT boxVertexOffset = 0;
 	UINT gridVertexOffset = (UINT)box.Vertices.size();
 	UINT sphereVertexOffset = gridVertexOffset + (UINT)grid.Vertices.size();
 	UINT cylinderVertexOffset = sphereVertexOffset + (UINT)sphere.Vertices.size();
 
-	// Cache the starting index for each object in the concatenated index buffer.
+	// 김총무
+	// 인덱스 버퍼도 마찬가지
 	UINT boxIndexOffset = 0;
 	UINT gridIndexOffset = (UINT)box.Indices32.size();
 	UINT sphereIndexOffset = gridIndexOffset + (UINT)grid.Indices32.size();
@@ -639,6 +645,7 @@ void TexColumnsApp::BuildShapeGeometry()
 
 	std::vector<Vertex> vertices(totalVertexCount);
 
+	// 김총무: 반복문을 돌면서 vertices의 index는 k에 누적되고 있음.
 	UINT k = 0;
 	for(size_t i = 0; i < box.Vertices.size(); ++i, ++k)
 	{
@@ -680,12 +687,14 @@ void TexColumnsApp::BuildShapeGeometry()
 	auto geo = std::make_unique<MeshGeometry>();
 	geo->Name = "shapeGeo";
 
+	// 김총무: CPU 버퍼(Blob)에 vertex와 index 버퍼 저장
 	ThrowIfFailed(D3DCreateBlob(vbByteSize, &geo->VertexBufferCPU));
 	CopyMemory(geo->VertexBufferCPU->GetBufferPointer(), vertices.data(), vbByteSize);
 
 	ThrowIfFailed(D3DCreateBlob(ibByteSize, &geo->IndexBufferCPU));
 	CopyMemory(geo->IndexBufferCPU->GetBufferPointer(), indices.data(), ibByteSize);
 
+	// 김총무: Upload 버퍼와 Default 버퍼에 vertex와 index 버퍼 저장
 	geo->VertexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
 		mCommandList.Get(), vertices.data(), vbByteSize, geo->VertexBufferUploader);
 
@@ -958,3 +967,5 @@ std::array<const CD3DX12_STATIC_SAMPLER_DESC, 6> TexColumnsApp::GetStaticSampler
 		anisotropicWrap, anisotropicClamp };
 }
 
+// 김총무
+// 결국에는 Texture, Material, Geometry의 개수만 바꼈다.

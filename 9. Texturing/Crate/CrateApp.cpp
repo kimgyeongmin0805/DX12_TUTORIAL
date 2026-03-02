@@ -17,23 +17,14 @@ using namespace DirectX::PackedVector;
 
 const int gNumFrameResources = 3;
 
-// Lightweight structure stores parameters to draw a shape.  This will
-// vary from app-to-app.
 struct RenderItem
 {
 	RenderItem() = default;
 
-    // World matrix of the shape that describes the object's local space
-    // relative to the world space, which defines the position, orientation,
-    // and scale of the object in the world.
     XMFLOAT4X4 World = MathHelper::Identity4x4();
 
 	XMFLOAT4X4 TexTransform = MathHelper::Identity4x4();
 
-	// Dirty flag indicating the object data has changed and we need to update the constant buffer.
-	// Because we have an object cbuffer for each FrameResource, we have to apply the
-	// update to each FrameResource.  Thus, when we modify obect data we should set 
-	// NumFramesDirty = gNumFrameResources so that each frame resource gets the update.
 	int NumFramesDirty = gNumFrameResources;
 
 	// Index into GPU constant buffer corresponding to the ObjectCB for this render item.
@@ -42,10 +33,8 @@ struct RenderItem
 	Material* Mat = nullptr;
 	MeshGeometry* Geo = nullptr;
 
-    // Primitive topology.
     D3D12_PRIMITIVE_TOPOLOGY PrimitiveType = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 
-    // DrawIndexedInstanced parameters.
     UINT IndexCount = 0;
     UINT StartIndexLocation = 0;
     int BaseVertexLocation = 0;
@@ -111,10 +100,8 @@ private:
 
     ComPtr<ID3D12PipelineState> mOpaquePSO = nullptr;
  
-	// List of all the render items.
 	std::vector<std::unique_ptr<RenderItem>> mAllRitems;
 
-	// Render items divided by PSO.
 	std::vector<RenderItem*> mOpaqueRitems;
 
     PassConstants mMainPassCB;
@@ -169,11 +156,8 @@ bool CrateApp::Initialize()
     if(!D3DApp::Initialize())
         return false;
 
-    // Reset the command list to prep for initialization commands.
     ThrowIfFailed(mCommandList->Reset(mDirectCmdListAlloc.Get(), nullptr));
 
-    // Get the increment size of a descriptor in this heap type.  This is hardware specific, 
-	// so we have to query this information.
     mCbvSrvDescriptorSize = md3dDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
  
@@ -207,6 +191,7 @@ void CrateApp::OnResize()
     XMStoreFloat4x4(&mProj, P);
 }
 
+// 업데이트 함수는 FrameResource를 업데이트 해주는 함수이다.
 void CrateApp::Update(const GameTimer& gt)
 {
     OnKeyboardInput(gt);
@@ -450,10 +435,9 @@ void CrateApp::UpdateMainPassCB(const GameTimer& gt)
 void CrateApp::LoadTextures()
 {
 	auto woodCrateTex = std::make_unique<Texture>();	// Texture(Name, Filename, Resource, UploadeHeap)
-	// 김총무
-	woodCrateTex->Name = "woodCrateTex";	// 이름
-	// 김총무
-	woodCrateTex->Filename = L"../../Textures/WoodCrate01.dds";		// 파일 경로
+	woodCrateTex->Name = "woodCrateTex";	// 김총무: 이름
+	woodCrateTex->Filename = L"../../Textures/WoodCrate01.dds";		// 김총무: 파일 경로
+
 	// 김총무
 	// Resource(=Default Heap)와 UploadHeap을 반환함
 	ThrowIfFailed(DirectX::CreateDDSTextureFromFile12(md3dDevice.Get(),
@@ -467,14 +451,16 @@ void CrateApp::BuildRootSignature()
 {
 	// 김총무
 	// gDiffuseMap의 t0
+	// 여기서의 파라미터 1은 서술자 힙 안에 있는 서술자의 개수
 	CD3DX12_DESCRIPTOR_RANGE texTable;
-	texTable.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
+	texTable.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);	// t0
 
     // Root parameter can be a table, root descriptor or root constants.
     CD3DX12_ROOT_PARAMETER slotRootParameter[4];
 
 	// 김총무
 	// Perfomance TIP: 자주 사용하는 것을 앞에 둬라
+	// 여기서의 파라미터 1은 서술자 힙의 개수
 	slotRootParameter[0].InitAsDescriptorTable(1, &texTable, D3D12_SHADER_VISIBILITY_PIXEL);
 	// Root Descriptor
     slotRootParameter[1].InitAsConstantBufferView(0);	// b0
@@ -533,8 +519,10 @@ void CrateApp::BuildDescriptorHeaps()
 	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 	srvDesc.Texture2D.MostDetailedMip = 0;
 	srvDesc.Texture2D.MipLevels = woodCrateTex->GetDesc().MipLevels;
+	// 김총무: "srvDesc.Texture2D.PlaneSlice = 0;"은 기본값이고 여기서는 안쓰는거라 생략한 듯
 	srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
 
+	// 김총무: 앞서 LoadTextures()를 통해서 만들어 놓은 텍스쳐 자원의 주소를 가져와서 D3D12_SHADER_RESOURCE_VIEW_DESC의 형식을 따라서 hDescriptor라는 핸들(힙의 특정 주소)에 서술자를 생성한다.
 	md3dDevice->CreateShaderResourceView(woodCrateTex.Get(), &srvDesc, hDescriptor);
 }
 
@@ -579,12 +567,16 @@ void CrateApp::BuildShapeGeometry()
 	auto geo = std::make_unique<MeshGeometry>();
 	geo->Name = "boxGeo";
 
+	// 김총무
+	// CPU Blob은 Upload Buffer로 데이터를 복사하기 위해 생성하는 것이 아니다.
+	// GPU 버퍼를 CPU 버퍼로 변환하는 데에 오버헤드가 크기 때문에 따로 저장하는 것이다.
 	ThrowIfFailed(D3DCreateBlob(vbByteSize, &geo->VertexBufferCPU));
 	CopyMemory(geo->VertexBufferCPU->GetBufferPointer(), vertices.data(), vbByteSize);
 
 	ThrowIfFailed(D3DCreateBlob(ibByteSize, &geo->IndexBufferCPU));
 	CopyMemory(geo->IndexBufferCPU->GetBufferPointer(), indices.data(), ibByteSize);
-
+	
+	// 김총무: Vertices의 데이터를 Upload Buffer에 저장하고, 이 데이터를 Default Buffer에 저장한다.
 	geo->VertexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
 		mCommandList.Get(), vertices.data(), vbByteSize, geo->VertexBufferUploader);
 
@@ -645,10 +637,13 @@ void CrateApp::BuildFrameResources()
 
 void CrateApp::BuildMaterials()
 {
+	// 김총무
+	// Texture와 Material의 관계에 대해 정리해보자면 LoadTextures()를 통해서 텍스쳐 정보를 DDS Format으로 불러온다. 이 정보에 대한 SRV를 SRV Heap의 Handle 위치에 생성한다.
+	// RenderItem은 object 단위 정보들을 저장하는 구조체이다. 그 안에 Material 구조체도 있다. 이 Material에서 Texture의 인덱스, 좀 더 정확히 말하면 현재 객체에 매핑될 Texture가 저장된 SRV Heap의 위치(인덱스)에 대한 정보를 저장하고 있다.
 	auto woodCrate = std::make_unique<Material>();
 	woodCrate->Name = "woodCrate";
-	woodCrate->MatCBIndex = 0;
-	woodCrate->DiffuseSrvHeapIndex = 0;
+	woodCrate->MatCBIndex = 0;	// 김총무: MaterialConstants를 저장하는 상수 버퍼 인덱스
+	woodCrate->DiffuseSrvHeapIndex = 0;		// 김총무: 텍스쳐가 저장된 SRV Heap의 index
 	woodCrate->DiffuseAlbedo = XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f);
 	woodCrate->FresnelR0 = XMFLOAT3(0.05f, 0.05f, 0.05f);
 	woodCrate->Roughness = 0.2f;
@@ -658,6 +653,9 @@ void CrateApp::BuildMaterials()
 
 void CrateApp::BuildRenderItems()
 {
+	// 김총무
+	// 앞서 만든 material과 geometry들을 RenderItem 클래스 객체에 매핑한다.
+	// BuildMaterials()를 보면 알 수 있듯이 텍스쳐 인덱스를 Material에서 관리한다.
 	auto boxRitem = std::make_unique<RenderItem>();
 	boxRitem->ObjCBIndex = 0;
 	boxRitem->Mat = mMaterials["woodCrate"].get();
@@ -682,6 +680,7 @@ void CrateApp::DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::ve
 	auto matCB = mCurrFrameResource->MaterialCB->Resource();
 
     // For each render item...
+
     for(size_t i = 0; i < ritems.size(); ++i)
     {
         auto ri = ritems[i];
