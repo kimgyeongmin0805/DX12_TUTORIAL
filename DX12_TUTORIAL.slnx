@@ -3,20 +3,35 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Folder Name="/4. Init Direct3D/">
+  <Folder Name="/04. Init Direct3D/">
     <Project Path="4. Init Direct3D/Initialization.vcxproj" Id="1a003672-c354-422a-a131-057f1dc0f912" />
   </Folder>
-  <Folder Name="/6. Drawing in Direct3D Part I/">
+  <Folder Name="/06. Drawing in Direct3D Part I/">
     <Project Path="6. Drawing in Direct3D Part I/BOX.vcxproj" Id="f4e26da5-8cb1-48e2-8194-8f25096c5aaa" />
   </Folder>
-  <Folder Name="/7. Drawing in Direct3D Part II/">
+  <Folder Name="/07. Drawing in Direct3D Part II/">
     <Project Path="7. Drawing in Direct3D Part II/LandAndWaves/LandAndWaves.vcxproj" Id="bdc63514-5d6b-4c7e-bc4f-11f19364456a" />
     <Project Path="7. Drawing in Direct3D Part II/Shapes/Shapes.vcxproj" Id="3f4d6e80-3635-4577-b6ac-ce8b90068bdd" />
   </Folder>
-  <Folder Name="/9. Texturing/">
+  <Folder Name="/09. Texturing/">
     <Project Path="9. Texturing/Crate/Crate.vcxproj" Id="99bad649-f897-4374-b69d-eeb3f9cae027" />
     <Project Path="9. Texturing/TexColumns/TexColumns.vcxproj" Id="23d47cee-6f04-46f2-b680-af36fb5a386a" />
     <Project Path="9. Texturing/TexWaves/TexWaves.vcxproj" Id="0eb5ecaa-3bcb-4b58-9fa9-88176c0e1cff" />
+  </Folder>
+  <Folder Name="/10. Blending/">
+    <Project Path="10. Blending/Blend Demo/BlendDemo.vcxproj" Id="5ed524f3-165a-425d-b380-3fa556a48005" />
+  </Folder>
+  <Folder Name="/11. Stenciling/">
+    <Project Path="11. Stenciling/Stencil Demo/StencilDemo.vcxproj" Id="bb2e3dff-5328-43b3-a8a1-1e881afe7884" />
+  </Folder>
+  <Folder Name="/12. The Geometry Shader/">
+    <Project Path="12. The Geometry Shader/Tree Billboards/TreeBillboards.vcxproj" Id="6a6f7455-9aa4-4bfa-8593-169f7182146a" />
+  </Folder>
+  <Folder Name="/13. The Compute Shader/">
+    <Project Path="13. The Compute Shader/Blur/Blur.vcxproj" Id="ca41a537-195e-4958-b149-cee6399d9618" />
+    <Project Path="13. The Compute Shader/SobelFilter/SobelFilter.vcxproj" Id="2b6b81e7-c717-43d5-a535-b59ada901b09" />
+    <Project Path="13. The Compute Shader/VecAdd/VecAdd.vcxproj" Id="b7f5db6d-ae07-41d0-a684-26c3a36b97c4" />
+    <Project Path="13. The Compute Shader/WavesCS/WavesCS.vcxproj" Id="16004724-c619-451b-a249-58709a3639c0" />
   </Folder>
   <Project Path="TEST/TEST.vcxproj" Id="da0f0471-9134-490b-a7d3-1686036c74c8" />
 </Solution>
