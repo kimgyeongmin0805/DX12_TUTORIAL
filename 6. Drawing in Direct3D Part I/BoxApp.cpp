@@ -243,8 +243,9 @@ void BoxApp::OnMouseMove(WPARAM btnState, int x, int y)
         // Make each pixel correspond to a quarter of a degree.
         float dx = XMConvertToRadians(0.25f*static_cast<float>(x - mLastMousePos.x));
         float dy = XMConvertToRadians(0.25f*static_cast<float>(y - mLastMousePos.y));
-        std::string msg = std::string("dx: ") + std::to_string(dx) + ", dy: " + std::to_string(dy) + "\n";
-		OutputDebugStringA(msg.c_str());
+
+		//std::string msg = std::string("dx: ") + std::to_string(dx) + ", dy: " + std::to_string(dy) + "\n";
+		//OutputDebugStringA(msg.c_str());
 
         // Update angles based on input to orbit camera around box.
         mTheta += dx;
@@ -285,8 +286,6 @@ void BoxApp::BuildConstantBuffers()
 {
 	mObjectCB = std::make_unique<UploadBuffer<ObjectConstants>>(md3dDevice.Get(), 1, true);
 
-	// 김총무
-	// 256바이트의 배수로 상수 버퍼의 크기를 계산한다.
 	UINT objCBByteSize = d3dUtil::CalcConstantBufferByteSize(sizeof(ObjectConstants));
 
 	D3D12_GPU_VIRTUAL_ADDRESS cbAddress = mObjectCB->Resource()->GetGPUVirtualAddress();
@@ -305,27 +304,15 @@ void BoxApp::BuildConstantBuffers()
 
 void BoxApp::BuildRootSignature()
 {
-	// 김총무
-	// 쉐이더가 함수이고, 입력 자원들을 파라미터라고 한다면 루트 시그니처는 그 함수의 시그니처라고 할 수 있다.
-
-	// 김총무
-	// 현재 루트 파라미터 하나는 상수 버퍼 뷰 하나를 포함하는 서술자 테이블을 가리킨다.
 	CD3DX12_ROOT_PARAMETER slotRootParameter[1];
 
-	// Create a single descriptor table of CBVs.
-	// 김총무
-	// 서술자 테이블은 서술자 힙의 특정 위치(주소)를 참조하는 포인터라고 생각하면 된다.
 	CD3DX12_DESCRIPTOR_RANGE cbvTable;
 	cbvTable.Init(D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 1, 0);
 	slotRootParameter[0].InitAsDescriptorTable(1, &cbvTable);
 
-	// A root signature is an array of root parameters.
 	CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(1, slotRootParameter, 0, nullptr,
 		D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
-	// 김총무
-	// 루트 시그니처를 직렬화한다. 직렬화란 데이터를 연속된 바이트 스트림으로 변환하는 과정이다. D3D12SerializeRootSignature 함수는 루트 시그니처 설명을 바이트 코드로 변환하여 GPU가 이해할 수 있도록 한다.
-	// 직렬화는 여기 말고도 셰이더 컴파일에서도 사용된다. 셰이더 컴파일에서는 HLSL 코드를 바이트 코드로 변환하는 과정에서 직렬화가 이루어진다.
 	ComPtr<ID3DBlob> serializedRootSig = nullptr;
 	ComPtr<ID3DBlob> errorBlob = nullptr;
 	HRESULT hr = D3D12SerializeRootSignature(&rootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1,
@@ -405,15 +392,12 @@ void BoxApp::BuildBoxGeometry()
 	mBoxGeo = std::make_unique<MeshGeometry>();
 	mBoxGeo->Name = "boxGeo";
 	
-	// 김총무
-	// VertexBufferCPU와 IndexBufferCPU에 공간을 할당하고, 내용을 복사한다.
 	ThrowIfFailed(D3DCreateBlob(vbByteSize, &mBoxGeo->VertexBufferCPU));
 	CopyMemory(mBoxGeo->VertexBufferCPU->GetBufferPointer(), vertices.data(), vbByteSize);
 
 	ThrowIfFailed(D3DCreateBlob(ibByteSize, &mBoxGeo->IndexBufferCPU));
 	CopyMemory(mBoxGeo->IndexBufferCPU->GetBufferPointer(), indices.data(), ibByteSize);
 
-	// 김총무
 	// GPU에 버텍스 버퍼와 인덱스 버퍼를 생성하고, CPU에서 만든 버퍼의 내용을 GPU 버퍼로 복사한다.
 	// 내부적으로는 UploadBuffer를 거쳐서 DefaultBuffer로 복사하는 과정을 거친다.
 	// UploadBuffer는 CPU에서 GPU로 데이터를 업로드하는 버퍼이고, DefaultBuffer는 GPU에서 실제로 사용되는 버퍼이다.
