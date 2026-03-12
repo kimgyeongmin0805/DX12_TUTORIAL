@@ -398,9 +398,6 @@ void BoxApp::BuildBoxGeometry()
 	ThrowIfFailed(D3DCreateBlob(ibByteSize, &mBoxGeo->IndexBufferCPU));
 	CopyMemory(mBoxGeo->IndexBufferCPU->GetBufferPointer(), indices.data(), ibByteSize);
 
-	// GPU에 버텍스 버퍼와 인덱스 버퍼를 생성하고, CPU에서 만든 버퍼의 내용을 GPU 버퍼로 복사한다.
-	// 내부적으로는 UploadBuffer를 거쳐서 DefaultBuffer로 복사하는 과정을 거친다.
-	// UploadBuffer는 CPU에서 GPU로 데이터를 업로드하는 버퍼이고, DefaultBuffer는 GPU에서 실제로 사용되는 버퍼이다.
 	mBoxGeo->VertexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
 		mCommandList.Get(), vertices.data(), vbByteSize, mBoxGeo->VertexBufferUploader);
 
@@ -412,9 +409,6 @@ void BoxApp::BuildBoxGeometry()
 	mBoxGeo->IndexFormat = DXGI_FORMAT_R16_UINT;
 	mBoxGeo->IndexBufferByteSize = ibByteSize;
 
-	// 김총무
-	// DrawArgs는 서브메시에 대한 정보를 담고 있는 구조체이다. 서브메시는 하나의 그리기 호출로 렌더링할 수 있는 지오메트리를 나타낸다.
-	// SubmeshGeometry와 MeshGeometry의 관계는 SubmeshGeometry가 MeshGeometry의 부분 집합이라고 생각하면 된다. MeshGeometry는 전체 지오메트리를 나타내고, SubmeshGeometry는 그 중에서 하나의 부분을 나타낸다.
 	SubmeshGeometry submesh;
 	submesh.IndexCount = (UINT)indices.size();
 	submesh.StartIndexLocation = 0;
@@ -431,12 +425,12 @@ void BoxApp::BuildPSO()
     psoDesc.pRootSignature = mRootSignature.Get();
     psoDesc.VS = 
 	{ 
-		reinterpret_cast<BYTE*>(mvsByteCode->GetBufferPointer()), 
+		mvsByteCode->GetBufferPointer(), 
 		mvsByteCode->GetBufferSize() 
 	};
     psoDesc.PS = 
 	{ 
-		reinterpret_cast<BYTE*>(mpsByteCode->GetBufferPointer()), 
+		mpsByteCode->GetBufferPointer(), 
 		mpsByteCode->GetBufferSize() 
 	};
     psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);

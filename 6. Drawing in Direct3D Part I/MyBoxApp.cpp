@@ -273,8 +273,8 @@ void BoxApp::OnMouseMove(WPARAM btnState, int x, int y)
 {
 	if ((btnState & MK_LBUTTON) != 0)
 	{
-		float dx = XMConvertToRadians(0.25 * static_cast<float>(x - mLastMousePos.x));
-		float dy = XMConvertToRadians(0.25 * static_cast<float>(y - mLastMousePos.y));
+		float dx = XMConvertToRadians(0.25f * static_cast<float>(x - mLastMousePos.x));
+		float dy = XMConvertToRadians(0.25f * static_cast<float>(y - mLastMousePos.y));
 
 		//std::string msg = std::string("dx: ") + std::to_string(dx) + ", dy: " + std::to_string(dy) + "\n";
 		//OutputDebugStringA(msg.c_str());
@@ -287,8 +287,8 @@ void BoxApp::OnMouseMove(WPARAM btnState, int x, int y)
 	}
 	else if ((btnState & MK_RBUTTON) != 0)
 	{
-		float dx = 0.005 * static_cast<float>(x - mLastMousePos.x);
-		float dy = 0.005 * static_cast<float>(y - mLastMousePos.y);
+		float dx = 0.005f * static_cast<float>(x - mLastMousePos.x);
+		float dy = 0.005f * static_cast<float>(y - mLastMousePos.y);
 
 		mRadius += dx - dy;
 
@@ -440,8 +440,8 @@ void BoxApp::BuildBoxGeometry()
 	// A: UINT에서 size_t로 변환하는 것은 32bit에서 64bit로의 변환이기 때문에 암시적 변환이 가능하다.
 	//    하지만 size_t에서 UINT로의 변환은 축소 변환이기 때문에 명시적으로 변환해줘야한다.
 	//    앞으로도 UINT 타입의 파라미터를 받는 일이 많기 때문에 미리 변환한 것이다.
-	const UINT vbBtyeSize = (UINT)vertices.size() * sizeof(Vertex);
-	const UINT ibByteSize = (UINT)indices.size() * sizeof(Vertex);
+	const UINT vbByteSize = (UINT)vertices.size() * sizeof(Vertex);
+	const UINT ibByteSize = (UINT)indices.size() * sizeof(std::uint16_t);
 
 	mBoxGeo = std::make_unique<MeshGeometry>();
 	mBoxGeo->Name = "boxGeo";
@@ -452,14 +452,59 @@ void BoxApp::BuildBoxGeometry()
 	//    즉 GetAddressOf는 nullptr에 값을 쓰거나 기존 값을 읽을 때 사용한다.
 	// Q: Get 메서드와 GetAddressOf 메서드의 용도
 	// A: Get은 객체의 내용을 바꿀 때 사용하고, GetAddressOf는 객체 자체르 바꿀 때 사용한다라고 생각하면 편하다.
-	ThrowIfFailed(D3DCreateBlob(vbBtyeSize, &mBoxGeo->VertexBufferCPU));
+	ThrowIfFailed(D3DCreateBlob(vbByteSize, &mBoxGeo->VertexBufferCPU));
 	// Q: GetBufferPointer는 Get이랑 다른건가?
 	// A: Blob은 COM 객체이면서 동시에 내부에 별도의 메모리 버퍼를 들고 있는 컨테이너이다.
 	//    Get은 COM 객체의 주소를 반환할 뿐이지 여기에 vertices의 데이터를 쓰는건 말이 안된다.
 	//    GetBufferPointer는 Blob 안의 별도의 메모리 버퍼의 주소를 반환하며 여기에 vertices의 데이터를 쓰는게 맞다.
-	CopyMemory(mBoxGeo->VertexBufferCPU->GetBufferPointer(), vertices.data(), vbBtyeSize);
+	CopyMemory(mBoxGeo->VertexBufferCPU->GetBufferPointer(), vertices.data(), vbByteSize);
 
 	ThrowIfFailed(D3DCreateBlob(ibByteSize, &mBoxGeo->IndexBufferCPU));
 	CopyMemory(mBoxGeo->IndexBufferCPU->GetBufferPointer(), indices.data(), ibByteSize);
 
+	mBoxGeo->VertexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
+		mCommandList.Get(), vertices.data(), vbByteSize, mBoxGeo->VertexBufferUploader);
+	mBoxGeo->IndexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
+		mCommandList.Get(), indices.data(), ibByteSize, mBoxGeo->IndexBufferUploader);
+
+	mBoxGeo->VertexByteStride = sizeof(Vertex);
+	mBoxGeo->VertexBufferByteSize = vbByteSize;
+	mBoxGeo->IndexFormat = DXGI_FORMAT_R16_UINT;
+	mBoxGeo->IndexBufferByteSize = ibByteSize;
+
+	SubmeshGeometry submesh;
+	submesh.IndexCount = (UINT)indices.size();
+	submesh.StartIndexLocation = 0;
+	submesh.BaseVertexLocation = 0;
+
+	mBoxGeo->DrawArgs["box"] = submesh;
+}
+
+void BoxApp::BuildPSO()
+{
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc;
+	ZeroMemory(&psoDesc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
+	psoDesc.pRootSignature = mRootSignature.Get();
+	psoDesc.VS =
+	{
+		mvsByteCode->GetBufferPointer(),
+		mvsByteCode->GetBufferSize()
+	};
+	psoDesc.PS =
+	{
+		mpsByteCode->GetBufferPointer(),
+		mpsByteCode->GetBufferSize()
+	};
+	psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+	psoDesc.SampleMask = UINT_MAX;
+	psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+	psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
+	psoDesc.InputLayout = { mInputLayout.data(), (UINT)mInputLayout.size() };
+	psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	psoDesc.NumRenderTargets = 1;
+	psoDesc.RTVFormats[0] = mBackBufferFormat;
+	psoDesc.DSVFormat = mDepthStencilFormat;
+	psoDesc.SampleDesc.Count = m4xMsaaState ? 4 : 1;
+	psoDesc.SampleDesc.Quality = m4xMsaaState ? (m4xMsaaQuality - 1) : 0;
+	ThrowIfFailed(md3dDevice->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&mPSO)));
 }
