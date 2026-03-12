@@ -262,33 +262,21 @@ void ShapesApp::OnMouseMove(WPARAM btnState, int x, int y)
 {
     if((btnState & MK_LBUTTON) != 0)
     {
-        // 김총무
-        // 각 픽셀이 0.25도에 대응하도록 합니다.
         float dx = XMConvertToRadians(0.25f*static_cast<float>(x - mLastMousePos.x));
         float dy = XMConvertToRadians(0.25f*static_cast<float>(y - mLastMousePos.y));
 
-        // 김총무
-        // 상자 주위를 공전하는 카메라의 각도를 입력에 따라 업데이트합니다.
         mTheta += dx;
         mPhi += dy;
 
-        // 김총무
-        // mPhi 각도를 제한합니다.
         mPhi = MathHelper::Clamp(mPhi, 0.1f, MathHelper::Pi - 0.1f);
     }
     else if((btnState & MK_RBUTTON) != 0)
     {
-        // 김총무
-        // 각 픽셀이 씬에서 0.2 유닛에 대응하도록 합니다.
         float dx = 0.05f*static_cast<float>(x - mLastMousePos.x);
         float dy = 0.05f*static_cast<float>(y - mLastMousePos.y);
 
-        // 김총무
-        // 입력에 따라 카메라 반지름을 업데이트합니다.
         mRadius += dx - dy;
 
-        // 김총무
-        // 반지름을 제한합니다.
         mRadius = MathHelper::Clamp(mRadius, 5.0f, 150.0f);
     }
 
@@ -306,14 +294,10 @@ void ShapesApp::OnKeyboardInput(const GameTimer& gt)
  
 void ShapesApp::UpdateCamera(const GameTimer& gt)
 {
-	// 김총무
-	// 구면 좌표를 데카르트 좌표로 변환합니다.
 	mEyePos.x = mRadius*sinf(mPhi)*cosf(mTheta);
 	mEyePos.z = mRadius*sinf(mPhi)*sinf(mTheta);
 	mEyePos.y = mRadius*cosf(mPhi);
 
-	// 김총무
-	// 뷰 행렬을 생성합니다.
 	XMVECTOR pos = XMVectorSet(mEyePos.x, mEyePos.y, mEyePos.z, 1.0f);
 	XMVECTOR target = XMVectorZero();
 	XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
@@ -445,13 +429,9 @@ void ShapesApp::BuildRootSignature()
     slotRootParameter[0].InitAsDescriptorTable(1, &cbvTable0);
     slotRootParameter[1].InitAsDescriptorTable(1, &cbvTable1);
 
-	// 김총무
-	// 루트 시그니처는 루트 파라미터들의 배열입니다.
 	CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(2, slotRootParameter, 0, nullptr, 
         D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
-	// 김총무
-	// 단일 상수 버퍼로 구성된 디스크립터 범위를 가리키는 단일 슬롯을 가진 루트 시그니처를 생성합니다.
 	ComPtr<ID3DBlob> serializedRootSig = nullptr;
 	ComPtr<ID3DBlob> errorBlob = nullptr;
 	HRESULT hr = D3D12SerializeRootSignature(&rootSigDesc, D3D_ROOT_SIGNATURE_VERSION_1,
@@ -620,12 +600,6 @@ void ShapesApp::BuildPSOs()
 	opaquePsoDesc.DSVFormat = mDepthStencilFormat;
     ThrowIfFailed(md3dDevice->CreateGraphicsPipelineState(&opaquePsoDesc, IID_PPV_ARGS(&mPSOs["opaque"])));
 
-
-    //
-    // 김총무
-    // 불투명 와이어프레임 객체용 PSO입니다.
-    //
-
     D3D12_GRAPHICS_PIPELINE_STATE_DESC opaqueWireframePsoDesc = opaquePsoDesc;
     opaqueWireframePsoDesc.RasterizerState.FillMode = D3D12_FILL_MODE_WIREFRAME;
     ThrowIfFailed(md3dDevice->CreateGraphicsPipelineState(&opaqueWireframePsoDesc, IID_PPV_ARGS(&mPSOs["opaque_wireframe"])));
@@ -645,8 +619,7 @@ void ShapesApp::BuildRenderItems()
 	auto boxRitem = std::make_unique<RenderItem>();
 	XMStoreFloat4x4(&boxRitem->World, XMMatrixScaling(2.0f, 2.0f, 2.0f)*XMMatrixTranslation(0.0f, 0.5f, 0.0f));
 	boxRitem->ObjCBIndex = 0;
-	// 김총무
-	boxRitem->Geo = mGeometries["shapeGeo"].get();  // 주석: 같은 MeshGeometry를 공유하고 있음
+	boxRitem->Geo = mGeometries["shapeGeo"].get();
 	boxRitem->PrimitiveType = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 	boxRitem->IndexCount = boxRitem->Geo->DrawArgs["box"].IndexCount;
 	boxRitem->StartIndexLocation = boxRitem->Geo->DrawArgs["box"].StartIndexLocation;
@@ -715,20 +688,14 @@ void ShapesApp::BuildRenderItems()
 		mAllRitems.push_back(std::move(rightSphereRitem));
 	}
 
-	// 김총무
-	// 모든 렌더 아이템은 불투명합니다.
 	for(auto& e : mAllRitems)
 		mOpaqueRitems.push_back(e.get());
 }
 
 void ShapesApp::DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::vector<RenderItem*>& ritems)
 {
-    UINT objCBByteSize = d3dUtil::CalcConstantBufferByteSize(sizeof(ObjectConstants));
- 
-	auto objectCB = mCurrFrameResource->ObjectCB->Resource();
+	UINT objCount = (UINT)mOpaqueRitems.size();
 
-    // 김총무
-    // 각 렌더 아이템에 대하여...
     for(size_t i = 0; i < ritems.size(); ++i)
     {
         auto ri = ritems[i];
@@ -739,7 +706,7 @@ void ShapesApp::DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::v
 
         // 김총무
         // 이 객체와 이 프레임 리소스에 대한 디스크립터 힙 내 CBV 오프셋입니다.
-        UINT cbvIndex = mCurrFrameResourceIndex*(UINT)mOpaqueRitems.size() + ri->ObjCBIndex;
+        UINT cbvIndex = mCurrFrameResourceIndex*objCount + ri->ObjCBIndex;
         auto cbvHandle = CD3DX12_GPU_DESCRIPTOR_HANDLE(mCbvHeap->GetGPUDescriptorHandleForHeapStart());
         cbvHandle.Offset(cbvIndex, mCbvSrvUavDescriptorSize);
 
