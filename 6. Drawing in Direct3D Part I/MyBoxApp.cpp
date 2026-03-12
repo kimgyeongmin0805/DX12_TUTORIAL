@@ -51,6 +51,7 @@ private:
 	// BuildDescriptorHeaps()
 	ComPtr<ID3D12DescriptorHeap> mCbvHeap = nullptr;
 	// BuildConstantBuffers()
+	// UploadBuffer는 매 프레임마다 값이 변하는 데이터를 담기 위한 클래스이다.
 	std::unique_ptr<UploadBuffer<ObjectConstants>> mObjectCB = nullptr;
 
 	// BuildRootSignature()
@@ -317,7 +318,7 @@ void BoxApp::BuildConstantBuffers()
 	// A: 한 프레임에 대해서 Constant한 것이지, 매 프레임마다 값이 바뀔 수 있기 때문에 Upload Buffer에 저장되어야한다.
 	mObjectCB = std::make_unique<UploadBuffer<ObjectConstants>>(md3dDevice.Get(), 1, true);
 
-	// CB의 크기는 256bytes의 배수여야 한다.
+	// CB의 크기는 256bytes의 배수여야 한다. HW는 CB Data를 n * 256의 offset에서만 볼 수 있기 때문이다.
 	UINT objCBByteSize = d3dUtil::CalcConstantBufferByteSize(sizeof(ObjectConstants));
 
 	// Q: 왜 Resource에는 GetCPUVirtualAddress() 메서드가 없지?
