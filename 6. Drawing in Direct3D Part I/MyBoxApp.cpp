@@ -6,9 +6,13 @@ using Microsoft::WRL::ComPtr;
 using namespace DirectX;
 using namespace DirectX::PackedVector;
 
-struct Vertex
+struct VertexPos
 {
 	XMFLOAT3 Pos;
+};
+
+struct VertexColor
+{
 	XMFLOAT4 Color;
 };
 
@@ -65,6 +69,13 @@ private:
 
 	// BuildBoxGeometry()
 	std::unique_ptr<MeshGeometry> mBoxGeo = nullptr;
+	// 슬롯 2개를 위한 임시로 생성한 변수이다. RenderItem에서는 index buffer만 쓰고 vertex buffer는 쓰지 않는다.
+	ComPtr<ID3D12Resource> mPosVertexBufferGPU = nullptr;
+	ComPtr<ID3D12Resource> mPosVertexBufferUploader = nullptr;
+	ComPtr<ID3D12Resource> mColorVertexBufferGPU = nullptr;
+	ComPtr<ID3D12Resource> mColorVertexBufferUploader = nullptr;
+	D3D12_VERTEX_BUFFER_VIEW mPosVBView{};
+	D3D12_VERTEX_BUFFER_VIEW mColorVBView{};
 
 	// BuildPSO()
 	ComPtr<ID3D12PipelineState> mPSO = nullptr;
@@ -227,7 +238,11 @@ void BoxApp::Draw(const GameTimer& gt)
 	mCommandList->SetGraphicsRootDescriptorTable(0, mCbvHeap->GetGPUDescriptorHandleForHeapStart());
 
 	// Vertex와 Index는 IA에 바인딩한다.
-	mCommandList->IASetVertexBuffers(0, 1, &mBoxGeo->VertexBufferView());
+	// D3D12_VERTEX_BUFFER_VIEW vbViews[] = { mPosVBView, mColorVBView };
+	// mCommandList->IASetVertexBuffers(0, _countof(vbViews), vbViews);
+	mCommandList->IASetVertexBuffers(0, 1, &mPosVBView);
+	mCommandList->IASetVertexBuffers(1, 1,  &mColorVBView);
+
 	mCommandList->IASetIndexBuffer(&mBoxGeo->IndexBufferView());
 	mCommandList->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
@@ -390,22 +405,34 @@ void BoxApp::BuildShadersAndInputLayout()
 	mInputLayout =
 	{
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-		{"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
+		{"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}
 	};
 }
 
 void BoxApp::BuildBoxGeometry()
 {
-	std::array<Vertex, 8> vertices =
+	std::array<VertexPos, 8> positions =
 	{
-		Vertex({ XMFLOAT3(-1.0f, -1.0f, -1.0f), XMFLOAT4(Colors::White) }),
-		Vertex({ XMFLOAT3(-1.0f, +1.0f, -1.0f), XMFLOAT4(Colors::Black) }),
-		Vertex({ XMFLOAT3(+1.0f, +1.0f, -1.0f), XMFLOAT4(Colors::Red) }),
-		Vertex({ XMFLOAT3(+1.0f, -1.0f, -1.0f), XMFLOAT4(Colors::Green) }),
-		Vertex({ XMFLOAT3(-1.0f, -1.0f, +1.0f), XMFLOAT4(Colors::Blue) }),
-		Vertex({ XMFLOAT3(-1.0f, +1.0f, +1.0f), XMFLOAT4(Colors::Yellow) }),
-		Vertex({ XMFLOAT3(+1.0f, +1.0f, +1.0f), XMFLOAT4(Colors::Cyan) }),
-		Vertex({ XMFLOAT3(+1.0f, -1.0f, +1.0f), XMFLOAT4(Colors::Magenta) })
+		VertexPos{ XMFLOAT3(-1.0f, -1.0f, -1.0f) },
+		VertexPos{ XMFLOAT3(-1.0f, +1.0f, -1.0f) },
+		VertexPos{ XMFLOAT3(+1.0f, +1.0f, -1.0f) },
+		VertexPos{ XMFLOAT3(+1.0f, -1.0f, -1.0f) },
+		VertexPos{ XMFLOAT3(-1.0f, -1.0f, +1.0f) },
+		VertexPos{ XMFLOAT3(-1.0f, +1.0f, +1.0f) },
+		VertexPos{ XMFLOAT3(+1.0f, +1.0f, +1.0f) },
+		VertexPos{ XMFLOAT3(+1.0f, -1.0f, +1.0f) }
+	};
+
+	std::array<VertexColor, 8> colors =
+	{
+		VertexColor{ XMFLOAT4(Colors::White) },
+		VertexColor{ XMFLOAT4(Colors::Black) },
+		VertexColor{ XMFLOAT4(Colors::Red) },
+		VertexColor{ XMFLOAT4(Colors::Green) },
+		VertexColor{ XMFLOAT4(Colors::Blue) },
+		VertexColor{ XMFLOAT4(Colors::Yellow) },
+		VertexColor{ XMFLOAT4(Colors::Cyan) },
+		VertexColor{ XMFLOAT4(Colors::Magenta) }
 	};
 
 	// Q: 인덱스도 별로 없는데 uint8_t 쓰면 안되나?
@@ -441,7 +468,8 @@ void BoxApp::BuildBoxGeometry()
 	// A: UINT에서 size_t로 변환하는 것은 32bit에서 64bit로의 변환이기 때문에 암시적 변환이 가능하다.
 	//    하지만 size_t에서 UINT로의 변환은 축소 변환이기 때문에 명시적으로 변환해줘야한다.
 	//    앞으로도 UINT 타입의 파라미터를 받는 일이 많기 때문에 미리 변환한 것이다.
-	const UINT vbByteSize = (UINT)vertices.size() * sizeof(Vertex);
+	const UINT posVbByteSize = (UINT)positions.size() * sizeof(VertexPos);
+	const UINT colorVbByteSize = (UINT)colors.size() * sizeof(VertexColor);
 	const UINT ibByteSize = (UINT)indices.size() * sizeof(std::uint16_t);
 
 	mBoxGeo = std::make_unique<MeshGeometry>();
@@ -453,23 +481,26 @@ void BoxApp::BuildBoxGeometry()
 	//    즉 GetAddressOf는 nullptr에 값을 쓰거나 기존 값을 읽을 때 사용한다.
 	// Q: Get 메서드와 GetAddressOf 메서드의 용도
 	// A: Get은 객체의 내용을 바꿀 때 사용하고, GetAddressOf는 객체 자체르 바꿀 때 사용한다라고 생각하면 편하다.
-	ThrowIfFailed(D3DCreateBlob(vbByteSize, &mBoxGeo->VertexBufferCPU));
-	// Q: GetBufferPointer는 Get이랑 다른건가?
-	// A: Blob은 COM 객체이면서 동시에 내부에 별도의 메모리 버퍼를 들고 있는 컨테이너이다.
-	//    Get은 COM 객체의 주소를 반환할 뿐이지 여기에 vertices의 데이터를 쓰는건 말이 안된다.
-	//    GetBufferPointer는 Blob 안의 별도의 메모리 버퍼의 주소를 반환하며 여기에 vertices의 데이터를 쓰는게 맞다.
-	CopyMemory(mBoxGeo->VertexBufferCPU->GetBufferPointer(), vertices.data(), vbByteSize);
-
 	ThrowIfFailed(D3DCreateBlob(ibByteSize, &mBoxGeo->IndexBufferCPU));
 	CopyMemory(mBoxGeo->IndexBufferCPU->GetBufferPointer(), indices.data(), ibByteSize);
 
-	mBoxGeo->VertexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
-		mCommandList.Get(), vertices.data(), vbByteSize, mBoxGeo->VertexBufferUploader);
+	mPosVertexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
+		mCommandList.Get(), positions.data(), posVbByteSize, mPosVertexBufferUploader);
+	mColorVertexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
+		mCommandList.Get(), colors.data(), colorVbByteSize, mColorVertexBufferUploader);
 	mBoxGeo->IndexBufferGPU = d3dUtil::CreateDefaultBuffer(md3dDevice.Get(),
 		mCommandList.Get(), indices.data(), ibByteSize, mBoxGeo->IndexBufferUploader);
 
-	mBoxGeo->VertexByteStride = sizeof(Vertex);
-	mBoxGeo->VertexBufferByteSize = vbByteSize;
+	mPosVBView.BufferLocation = mPosVertexBufferGPU->GetGPUVirtualAddress();
+	mPosVBView.StrideInBytes = sizeof(VertexPos);
+	mPosVBView.SizeInBytes = posVbByteSize;
+
+	mColorVBView.BufferLocation = mColorVertexBufferGPU->GetGPUVirtualAddress();
+	mColorVBView.StrideInBytes = sizeof(VertexColor);
+	mColorVBView.SizeInBytes = colorVbByteSize;
+
+	mBoxGeo->VertexByteStride = 0;
+	mBoxGeo->VertexBufferByteSize = 0;
 	mBoxGeo->IndexFormat = DXGI_FORMAT_R16_UINT;
 	mBoxGeo->IndexBufferByteSize = ibByteSize;
 

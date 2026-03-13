@@ -9,9 +9,13 @@ cbuffer cbPerObject : register(b0)
 	float4x4 gWorldViewProj; 
 };
 
-struct VertexIn
+struct VertexPosIn
 {
-	float3 PosL  : POSITION;
+    float3 PosL : POSITION;
+};
+
+struct VertexColorIn
+{
     float4 Color : COLOR;
 };
 
@@ -21,15 +25,15 @@ struct VertexOut
     float4 Color : COLOR;
 };
 
-VertexOut VS(VertexIn vin)
+VertexOut VS(VertexPosIn posIn, VertexColorIn colorIn)
 {
 	VertexOut vout;
 	
 	// Transform to homogeneous clip space.
-	vout.PosH = mul(float4(vin.PosL, 1.0f), gWorldViewProj);
+	vout.PosH = mul(float4(posIn.PosL, 1.0f), gWorldViewProj);
 	
 	// Just pass vertex color into the pixel shader.
-    vout.Color = vin.Color;
+    vout.Color = colorIn.Color;
     
     return vout;
 }
