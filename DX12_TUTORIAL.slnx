@@ -33,5 +33,12 @@
     <Project Path="13. The Compute Shader/VecAdd/VecAdd.vcxproj" Id="b7f5db6d-ae07-41d0-a684-26c3a36b97c4" />
     <Project Path="13. The Compute Shader/WavesCS/WavesCS.vcxproj" Id="16004724-c619-451b-a249-58709a3639c0" />
   </Folder>
+  <Folder Name="/14. The Tesselation Stages/">
+    <Project Path="14. The Tesselation Stages/BasicTessellation/BasicTessellation.vcxproj" Id="66252cda-3422-41dd-b089-393287d6e614" />
+    <Project Path="14. The Tesselation Stages/BezierPatch/BezierPatch.vcxproj" Id="f2be9056-354c-40ea-a16e-3335f07678a6" />
+  </Folder>
+  <Folder Name="/15. First Person Camera and Dynamic Indexing/">
+    <Project Path="15. First Person Camera and Dynamic Indexing/CameraAndDynamicIndexing/CameraAndDynamicIndexing.vcxproj" Id="eba44ff6-c000-495a-abe9-e6848af88f17" />
+  </Folder>
   <Project Path="TEST/TEST.vcxproj" Id="da0f0471-9134-490b-a7d3-1686036c74c8" />
 </Solution>
