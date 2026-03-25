@@ -260,6 +260,7 @@ void CameraAndDynamicIndexingApp::Draw(const GameTimer& gt)
 
 	// Bind all the materials used in this scene.  For structured buffers, we can bypass the heap and 
 	// set as a root descriptor.
+	// FrameResource에서 CBV에서 SRV로 바뀌었으며, 매 RenderItem마다 바인딩할 필요가 없어졌으므로, DrawRenderItems()에서 바인딩하는 부분이 사라지고, 여기서 한 번에 바인딩한다.
 	auto matBuffer = mCurrFrameResource->MaterialBuffer->Resource();
 	mCommandList->SetGraphicsRootShaderResourceView(2, matBuffer->GetGPUVirtualAddress());
 
@@ -362,6 +363,7 @@ void CameraAndDynamicIndexingApp::UpdateObjectCBs(const GameTimer& gt)
 			ObjectConstants objConstants;
 			XMStoreFloat4x4(&objConstants.World, XMMatrixTranspose(world));
 			XMStoreFloat4x4(&objConstants.TexTransform, XMMatrixTranspose(texTransform));
+			// HLSL에서 사용할 material index 필드가 추가되었다.
 			objConstants.MaterialIndex = e->Mat->MatCBIndex;
 
 			currObjectCB->CopyData(e->ObjCBIndex, objConstants);
@@ -379,6 +381,8 @@ void CameraAndDynamicIndexingApp::UpdateMaterialBuffer(const GameTimer& gt)
 	{
 		// Only update the cbuffer data if the constants have changed.  If the cbuffer
 		// data changes, it needs to be updated for each FrameResource.
+		// Material에 저장되어 있는 것을 매 프레임마다 값이 달라지는 부분이 존재할 수도 있기 때문에
+		// FrameResource에 저장된 MaterialBuffer에 매 프레임마다 업데이트해준다.
 		Material* mat = e.second.get();
 		if(mat->NumFramesDirty > 0)
 		{
@@ -472,6 +476,7 @@ void CameraAndDynamicIndexingApp::LoadTextures()
 
 void CameraAndDynamicIndexingApp::BuildRootSignature()
 {
+	// 원래는 SRV 하나씩 바인딩 했다면 지금은 4개를 한꺼번에 바인딩한다고 명시하고 있다.
 	CD3DX12_DESCRIPTOR_RANGE texTable;
 	texTable.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4, 0, 0);
 
@@ -481,6 +486,7 @@ void CameraAndDynamicIndexingApp::BuildRootSignature()
 	// Perfomance TIP: Order from most frequent to least frequent.
     slotRootParameter[0].InitAsConstantBufferView(0);
     slotRootParameter[1].InitAsConstantBufferView(1);
+	// material StructuredBuffer를 바인딩하고 있으면 space가 1로 설정되어있다.
     slotRootParameter[2].InitAsShaderResourceView(0, 1);
 	slotRootParameter[3].InitAsDescriptorTable(1, &texTable, D3D12_SHADER_VISIBILITY_PIXEL);
 

@@ -156,7 +156,7 @@ float3 CubicBezierSum(const OutputPatch<HullOut, 16> bezpatch, float4 basisU, fl
     return sum;
 }
 
-float4 dBernsteinBasis(float t)
+float4 S(float t)
 {
     float invT = 1.0f - t;
 

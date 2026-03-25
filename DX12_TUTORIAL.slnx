@@ -40,5 +40,30 @@
   <Folder Name="/15. First Person Camera and Dynamic Indexing/">
     <Project Path="15. First Person Camera and Dynamic Indexing/CameraAndDynamicIndexing/CameraAndDynamicIndexing.vcxproj" Id="eba44ff6-c000-495a-abe9-e6848af88f17" />
   </Folder>
+  <Folder Name="/16. Instancing And Culling/">
+    <Project Path="16. Instancing And Culling/InstancingAndCulling/InstancingAndCulling.vcxproj" Id="08edfac3-2447-4cdf-9b1f-d91c8d9887e7" />
+  </Folder>
+  <Folder Name="/17. Picking/">
+    <Project Path="17. Picking/Picking/Picking.vcxproj" Id="ba776cba-a555-43d1-b4b8-82a3befefdb9" />
+  </Folder>
+  <Folder Name="/18. Cube Mapping/">
+    <Project Path="18. Cube Mapping/CubeMap/CubeMap.vcxproj" Id="75fb9415-c135-4c93-9b35-8c27fb9bf7f3" />
+    <Project Path="18. Cube Mapping/DynamicCube/DynamicCube.vcxproj" Id="454e2edd-4e64-49ae-8b29-9ac94fac2494" />
+  </Folder>
+  <Folder Name="/19. NormalMap/">
+    <Project Path="19. NormalMap/NormalMap/NormalMap.vcxproj" Id="bdd38e45-5e08-4654-80ab-204a7c4a3ff3" />
+  </Folder>
+  <Folder Name="/20. ShadowMap/">
+    <Project Path="20. ShadowMap/Shadows/Shadows.vcxproj" Id="be228814-a8fe-45f3-91a8-5f73ad61ab02" />
+  </Folder>
+  <Folder Name="/21. SSAO/">
+    <Project Path="21. Ssao/Ssao/Ssao.vcxproj" Id="19d1baea-0053-4b68-a3a3-fe3a2f4d7e46" />
+  </Folder>
+  <Folder Name="/22. Quaternions/">
+    <Project Path="22. Quaternions/QuatDemo/QuatDemo.vcxproj" Id="fe0cc4eb-8818-4ef7-922b-b591d2906e0c" />
+  </Folder>
+  <Folder Name="/23. Animation/">
+    <Project Path="23. Animation/SkinnedMesh/SkinnedMesh.vcxproj" Id="6cfbc7b3-0f8a-4c64-aa5f-9051b208d67a" />
+  </Folder>
   <Project Path="TEST/TEST.vcxproj" Id="da0f0471-9134-490b-a7d3-1686036c74c8" />
 </Solution>

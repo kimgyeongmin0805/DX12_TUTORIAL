@@ -18,6 +18,8 @@
 // Include structures and functions for lighting.
 #include "LightingUtil.hlsl"
 
+// FrameResource.h의 MaterialData 구조체와 일치해야 합니다.
+// 그리고 CBV에서 SRV로 변경해야한다.
 struct MaterialData
 {
 	float4   DiffuseAlbedo;
