@@ -85,7 +85,8 @@ private:
     FrameResource* mCurrFrameResource = nullptr;
     int mCurrFrameResourceIndex = 0;
 
-    UINT mCbvSrvDescriptorSize = 0;
+    // UINT mCbvSrvDescriptorSize = 0;
+	// 이미 D3DApp에 mCbvSrvUavDescriptorSize가 있어서 불필요한 필드 같다.
 
     ComPtr<ID3D12RootSignature> mRootSignature = nullptr;
 
@@ -158,13 +159,13 @@ bool CrateApp::Initialize()
 
     ThrowIfFailed(mCommandList->Reset(mDirectCmdListAlloc.Get(), nullptr));
 
-    mCbvSrvDescriptorSize = md3dDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    // mCbvSrvDescriptorSize = md3dDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
  
 	LoadTextures();
-    BuildRootSignature();
+	BuildRootSignature();
 	BuildDescriptorHeaps();
-    BuildShadersAndInputLayout();
+	BuildShadersAndInputLayout();
     BuildShapeGeometry();
 	BuildMaterials();
     BuildRenderItems();
@@ -439,7 +440,7 @@ void CrateApp::LoadTextures()
 	woodCrateTex->Filename = L"../../Textures/WoodCrate01.dds";		// 김총무: 파일 경로
 
 	// 김총무
-	// Resource(=Default Heap)와 UploadHeap을 반환함
+	// 위 함수는 출력 파라미터로서 GPU용 Resource(=Default Heap)와 CPU용 UploadHeap을 반환함
 	ThrowIfFailed(DirectX::CreateDDSTextureFromFile12(md3dDevice.Get(),
 		mCommandList.Get(), woodCrateTex->Filename.c_str(),
 		woodCrateTex->Resource, woodCrateTex->UploadHeap));
@@ -690,7 +691,7 @@ void CrateApp::DrawRenderItems(ID3D12GraphicsCommandList* cmdList, const std::ve
         cmdList->IASetPrimitiveTopology(ri->PrimitiveType);
 
 		CD3DX12_GPU_DESCRIPTOR_HANDLE tex(mSrvDescriptorHeap->GetGPUDescriptorHandleForHeapStart());
-		tex.Offset(ri->Mat->DiffuseSrvHeapIndex, mCbvSrvDescriptorSize);
+		tex.Offset(ri->Mat->DiffuseSrvHeapIndex, mCbvSrvUavDescriptorSize);
 
         D3D12_GPU_VIRTUAL_ADDRESS objCBAddress = objectCB->GetGPUVirtualAddress() + ri->ObjCBIndex*objCBByteSize;
 		D3D12_GPU_VIRTUAL_ADDRESS matCBAddress = matCB->GetGPUVirtualAddress() + ri->Mat->MatCBIndex*matCBByteSize;
