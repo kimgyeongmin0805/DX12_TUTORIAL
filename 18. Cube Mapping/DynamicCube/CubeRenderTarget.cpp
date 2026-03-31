@@ -45,6 +45,7 @@ D3D12_RECT CubeRenderTarget::ScissorRect()const
 	return mScissorRect;
 }
 
+// 외부에서 SRV와 RTV 핸들을 전달받아 멤버 변수에 저장하고, BuildDescriptors()를 호출하여 실제 디스크립터를 생성한다.
 void CubeRenderTarget::BuildDescriptors(CD3DX12_CPU_DESCRIPTOR_HANDLE hCpuSrv,
 	                                CD3DX12_GPU_DESCRIPTOR_HANDLE hGpuSrv,
 	                                CD3DX12_CPU_DESCRIPTOR_HANDLE hCpuRtv[6])
@@ -60,6 +61,7 @@ void CubeRenderTarget::BuildDescriptors(CD3DX12_CPU_DESCRIPTOR_HANDLE hCpuSrv,
 	BuildDescriptors();
 }
 
+// OnResize()는 렌더타겟의 크기가 변경될 때 호출된다. 새로운 크기로 리소스를 재생성하고, 그에 맞는 디스크립터도 새로 생성한다.
 void CubeRenderTarget::OnResize(UINT newWidth, UINT newHeight)
 {
 	if((mWidth != newWidth) || (mHeight != newHeight))
